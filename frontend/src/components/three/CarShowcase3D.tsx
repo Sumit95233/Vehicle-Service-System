@@ -215,16 +215,16 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
 
     const studioEnv = createStudioEnvironment(renderer);
     scene.environment = studioEnv.texture;
-    scene.environmentIntensity = showroomMode ? 1.32 : 1.18;
+    scene.environmentIntensity = showroomMode ? 1.24 : 1.12;
 
     // Position car left-of-center on full-bleed /login showroom so right Sign-In card never overlaps it
-    const stageShiftX = showroomMode ? -1.18 : 0;
+    const stageShiftX = showroomMode ? -0.68 : 0;
     const defaultCamPos = showroomMode
-      ? new THREE.Vector3(0.95, 1.24, 7.95)
-      : new THREE.Vector3(compact ? 4.45 : 4.85, compact ? 1.18 : 1.26, compact ? 4.25 : 4.55);
+      ? new THREE.Vector3(0.78, 1.24, 8.65)
+      : new THREE.Vector3(compact ? 5.25 : 5.15, compact ? 1.26 : 1.28, compact ? 5.05 : 4.95);
     const defaultTarget = showroomMode
-      ? new THREE.Vector3(0.45, 0.66, 0)
-      : new THREE.Vector3(0, 0.56, 0);
+      ? new THREE.Vector3(0.35, 0.56, 0)
+      : new THREE.Vector3(0, 0.44, 0);
 
     const camera = new THREE.PerspectiveCamera(showroomMode ? 34 : compact ? 30 : 28, width / height, 0.1, 100);
     camera.position.copy(defaultCamPos);
@@ -272,7 +272,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
       clipBias: 0.004,
       textureWidth: Math.min(2048, Math.max(1024, Math.round(width * 1.5))),
       textureHeight: Math.min(2048, Math.max(1024, Math.round(height * 1.5))),
-      color: 0x5c6878,
+      color: 0x687686,
     });
     mirror.rotation.x = -Math.PI / 2;
     mirror.position.y = -0.002;
@@ -451,14 +451,14 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
             // 3. Smoked automotive cabin windows
             if (name.includes("window")) {
               const win = new THREE.MeshPhysicalMaterial({
-                color: 0x05080f,
-                metalness: 0.14,
-                roughness: 0.03,
+                color: 0x03050a,
+                metalness: 0.10,
+                roughness: 0.06,
                 clearcoat: 1.0,
-                clearcoatRoughness: 0.02,
+                clearcoatRoughness: 0.03,
                 transparent: true,
-                opacity: 0.90,
-                envMapIntensity: 1.55,
+                opacity: 0.92,
+                envMapIntensity: 0.95,
               });
               win.name = m.name;
               return win;
@@ -506,10 +506,12 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
 
             // 8. Front BMW G82 Angel-Eye DRL signatures
             if (name === "meshesled111mtl") {
-              m.color.set(0xf5f9ff);
-              m.emissive = new THREE.Color(0xeef7ff);
-              m.emissiveIntensity = 2.0;
-              m.roughness = 0.12;
+              m.map = null;
+              m.emissiveMap = null;
+              m.color.set(0xf8fbff);
+              m.emissive = new THREE.Color(0xeaf5ff);
+              m.emissiveIntensity = 2.8;
+              m.roughness = 0.10;
               m.needsUpdate = true;
               return m;
             }
@@ -571,7 +573,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
             }
 
             m.roughness = Math.max(m.roughness, 0.32);
-            m.envMapIntensity = 0.72;
+            m.envMapIntensity = 0.58;
             return m;
           });
           obj.material = Array.isArray(obj.material) ? upgraded : upgraded[0];
@@ -628,13 +630,16 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     resizeObserver.observe(container);
 
     let rafId = 0;
-    const clock = new THREE.Clock();
+    let lastTime = performance.now();
+    let elapsed = 0;
     let surgeSmooth = defaultSurge ? 1 : 0;
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.elapsedTime;
+      const now = performance.now();
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      elapsed += dt;
       const { surge: isSurge, scanActive: isScan, autoOrbit: isOrbit } = stateRef.current;
 
       surgeSmooth = THREE.MathUtils.lerp(surgeSmooth, isSurge ? 1.0 : 0.0, 0.045);
