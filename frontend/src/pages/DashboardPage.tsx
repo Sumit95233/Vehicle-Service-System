@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -14,6 +15,10 @@ import { LoadingSpinner } from "../components/ui/Feedback";
 import { BayStatusWidget, RecentOrdersWidget } from "../components/dashboard/WorkshopWidgets";
 import { DatabaseClusterRibbon } from "../components/dashboard/DatabaseClusterPanel";
 import type { DashboardSummary, DatabaseClusterStatus, ServiceBay, WorkOrder } from "../types";
+
+const CarShowcase3D = lazy(() =>
+  import("../components/three/CarShowcase3D").then((m) => ({ default: m.CarShowcase3D }))
+);
 
 export function DashboardPage() {
   const { user, canManage } = useAuth();
@@ -41,44 +46,71 @@ export function DashboardPage() {
     { name: "Maintenance", value: bays.filter((b) => b.status === "maintenance").length, color: "#f59e0b" },
   ].filter((d) => d.value > 0);
 
+  const featuredOrder = orders.find((o) => o.status === "in_progress") || orders[0];
+
   return (
     <div className="space-y-6">
-      <div className="surface-card relative overflow-hidden p-6 sm:p-7">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-orange-500/15 blur-3xl" />
-        <div className="pointer-events-none absolute right-40 -bottom-24 h-48 w-48 rounded-full bg-sky-500/10 blur-3xl" />
-        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
+      {/* Executive 3D Hero Showroom */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45 }}
+        className="surface-card relative overflow-hidden p-0 grid lg:grid-cols-12"
+      >
+        <div className="lg:col-span-5 relative z-10 p-6 sm:p-7 flex flex-col justify-between gap-5">
+          <div className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-orange-500/18 blur-3xl" />
+          <div className="relative space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-300">
               <span className="live-dot" />
-              Workshop Live · {cluster ? `${cluster.online_count}/${cluster.total_count} Isolated DBs Online` : "Online"}
+              Live Telemetry · {cluster ? `${cluster.online_count}/${cluster.total_count} Isolated DBs` : "Online"}
             </div>
-            <h1 className="mt-3 font-[var(--font-display)] text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+            <h1 className="font-[var(--font-display)] text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">
               Welcome back, {user?.full_name.split(" ")[0]}
             </h1>
-            <p className="mt-1 text-sm text-[var(--text-muted)] max-w-xl">
-              Real-time service center telemetry — identity, fleet, workshop, billing &amp; audit streams running on separate databases.
+            <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+              Interactive 3D diagnostic bay synced with your five isolated databases — drag the car, trigger laser scan, or hit Turbo Boost.
             </p>
           </div>
           {canManage && (
-            <div className="flex flex-wrap gap-2.5">
+            <div className="relative flex flex-wrap gap-2.5">
               <Link to="/vehicles"><Button variant="secondary" size="md"><Car className="h-4 w-4" /> Fleet Registry</Button></Link>
-              <Link to="/work-orders"><Button size="md"><Plus className="h-4 w-4" /> New Job Card <ArrowUpRight className="h-3.5 w-3.5" /></Button></Link>
+              <Link to="/work-orders"><Button size="md" className="shadow-[0_0_20px_rgba(236,125,71,0.3)]"><Plus className="h-4 w-4" /> New Job Card <ArrowUpRight className="h-3.5 w-3.5" /></Button></Link>
             </div>
           )}
         </div>
-      </div>
+
+        {/* Live 3D Moving Car Bay */}
+        <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[290px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#060910]">
+          <Suspense fallback={<div className="absolute inset-0 bg-[#060910]" />}>
+            <CarShowcase3D
+              compact
+              className="absolute inset-0 w-full h-full"
+              showControls
+              defaultScan
+              plateBadge={featuredOrder ? `${featuredOrder.bay_code || "BAY-01"} · ${featuredOrder.registration_number}` : "BAY-01 · LIVE"}
+            />
+          </Suspense>
+        </div>
+      </motion.div>
 
       {cluster && <DatabaseClusterRibbon cluster={cluster} />}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      {/* 3D Tilt KPI Cards */}
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, delay: 0.08 }}
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"
+      >
         <StatCard label="Total Revenue" value={formatINR(summary.total_revenue)} subtext={`Avg ${formatINR(summary.avg_ticket_value)}`} icon={<IndianRupee className="h-5 w-5" />} tone="success" />
         <StatCard label="Active Orders" value={summary.active_work_orders} subtext={`${summary.completed_this_month} completed`} icon={<ClipboardList className="h-5 w-5" />} tone="copper" />
         <StatCard label="Fleet Vehicles" value={summary.total_vehicles} subtext={`${summary.total_customers} owners`} icon={<Car className="h-5 w-5" />} />
         <StatCard label="Available Bays" value={`${summary.available_bays}/${summary.total_bays}`} subtext="Ready now" icon={<Warehouse className="h-5 w-5" />} />
         <StatCard label="Low Stock" value={summary.low_stock_parts} subtext="Reorder alerts" icon={<AlertTriangle className="h-5 w-5" />} tone={summary.low_stock_parts > 0 ? "warning" : "success"} />
         <StatCard label="Due Reminders" value={summary.overdue_reminders} subtext="Alerts queue" icon={<BellRing className="h-5 w-5" />} tone={summary.overdue_reminders > 0 ? "danger" : "success"} />
-      </div>
+      </motion.div>
 
+      {/* Analytics Trio */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <Card className="lg:col-span-6">
           <div className="mb-4">
@@ -121,7 +153,7 @@ export function DashboardPage() {
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "#8b9bb4" }} axisLine={false} tickLine={false} />
                 <YAxis type="category" dataKey="name" width={98} tick={{ fontSize: 11, fill: "#8b9bb4" }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ background: "#0e141f", border: "1px solid rgba(148,163,184,0.22)", borderRadius: 12, fontSize: 12 }} />
-                <Bar dataKey="count" name="Orders" fill="#ec7d47" radius={[0, 6, 6, 0]} />
+                <Bar dataKey="count" name="Orders" fill="#ec7d47" radius={[0, 6, 6, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -135,7 +167,7 @@ export function DashboardPage() {
           <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={bayPieData} dataKey="value" innerRadius={42} outerRadius={62} paddingAngle={4} strokeWidth={0}>
+                <Pie data={bayPieData} dataKey="value" innerRadius={42} outerRadius={62} paddingAngle={4} strokeWidth={0} isAnimationActive={false}>
                   {bayPieData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
                 </Pie>
                 <Tooltip contentStyle={{ background: "#0e141f", border: "1px solid rgba(148,163,184,0.22)", borderRadius: 10, fontSize: 12 }} />
