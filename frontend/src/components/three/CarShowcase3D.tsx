@@ -46,7 +46,7 @@ interface CarShowcase3DProps {
 export function CarShowcase3D({
   className,
   compact = false,
-  defaultPaletteId = "factory",
+  defaultPaletteId = "iom_green",
   showControls = true,
   defaultSurge = false,
   defaultScan = false,

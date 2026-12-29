@@ -98,7 +98,7 @@ export function LoginPage() {
           <Suspense fallback={<div className="absolute inset-0 bg-[#04070d]" />}>
             <CarShowcase3D
               className="absolute inset-0 w-full h-full"
-              defaultPaletteId="factory"
+              defaultPaletteId="iom_green"
               defaultSurge={false}
               defaultScan={false}
               showControls

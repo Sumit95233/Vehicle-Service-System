@@ -87,7 +87,7 @@ export function DashboardPage() {
               className="absolute inset-0 w-full h-full"
               showControls
               defaultScan={false}
-              defaultPaletteId="factory"
+              defaultPaletteId="iom_green"
               plateBadge={featuredOrder ? `${featuredOrder.bay_code || "BAY-01"} · ${featuredOrder.registration_number}` : "BAY-01 · LIVE"}
             />
           </Suspense>
