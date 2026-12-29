@@ -183,7 +183,7 @@ export function LoginPage() {
       {/* 2. MAIN STAGE: OPEN LEFT BMW M4 SHOWCASE + HORIZONTAL DOCK | RIGHT GLASS SIGN-IN */}
       <main className="relative z-10 flex-1 grid lg:grid-cols-12 items-stretch gap-4 px-5 sm:px-8 py-2 sm:py-3 pointer-events-none">
         {/* Left Showcase Overlay — top headline + bottom compact horizontal studio dock */}
-        <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-between gap-4 min-h-[300px] lg:min-h-0 py-1 sm:py-2">
+        <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-between gap-4 min-h-[340px] sm:min-h-[380px] lg:min-h-0 py-1 sm:py-2">
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -220,7 +220,7 @@ export function LoginPage() {
             transition={{ delay: 0.18, duration: 0.4 }}
             className="pointer-events-auto flex flex-wrap items-center gap-2 self-start"
           >
-            <div className="flex flex-wrap items-center gap-1 rounded-full border border-white/12 bg-[#090d14]/76 backdrop-blur-2xl px-2.5 py-1.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.9)]">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1 rounded-2xl sm:rounded-full border border-white/12 bg-[#090d14]/78 backdrop-blur-2xl px-2.5 py-1.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.9)]">
               {/* Inline BMW Individual Paint Swatches */}
               <div className="flex items-center gap-1.5 pr-2" aria-label="BMW Paint Options">
                 {BMW_PAINTS.map((pt) => (
@@ -246,7 +246,7 @@ export function LoginPage() {
                 </span>
               </div>
 
-              <span className="h-4 w-px bg-white/14 mx-0.5" />
+              <span className="hidden sm:inline-block h-4 w-px bg-white/14 mx-0.5" />
 
               <button
                 type="button"
@@ -276,7 +276,7 @@ export function LoginPage() {
                 <ZoomIn className="h-3.5 w-3.5" />
               </button>
 
-              <span className="h-4 w-px bg-white/14 mx-0.5" />
+              <span className="hidden sm:inline-block h-4 w-px bg-white/14 mx-0.5" />
 
               <button
                 type="button"

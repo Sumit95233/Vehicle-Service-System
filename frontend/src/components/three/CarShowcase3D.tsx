@@ -217,14 +217,32 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     scene.environment = studioEnv.texture;
     scene.environmentIntensity = showroomMode ? 1.24 : 1.12;
 
-    // Position car left-of-center on full-bleed /login showroom so right Sign-In card never overlaps it
+    // Position car left-of-center on desktop /login; center cleanly & pull back on portrait/mobile/tablet!
     const stageShiftX = showroomMode ? -0.68 : 0;
-    const defaultCamPos = showroomMode
-      ? new THREE.Vector3(0.78, 1.24, 8.65)
-      : new THREE.Vector3(compact ? 5.25 : 5.15, compact ? 1.26 : 1.28, compact ? 5.05 : 4.95);
-    const defaultTarget = showroomMode
-      ? new THREE.Vector3(0.35, 0.56, 0)
-      : new THREE.Vector3(0, 0.44, 0);
+    const computeFraming = (w: number, h: number) => {
+      const aspect = w / Math.max(h, 1);
+      if (showroomMode) {
+        if (w < 1024) {
+          // Stacked mobile/tablet layout: center directly on the BMW M4 and zoom out for narrow aspect
+          const dist = aspect < 0.7 ? 11.4 : aspect < 1.1 ? 9.8 : 8.6;
+          return {
+            pos: new THREE.Vector3(stageShiftX + 0.9, 1.38, dist),
+            target: new THREE.Vector3(stageShiftX, 0.52, 0),
+          };
+        }
+        return {
+          pos: new THREE.Vector3(0.78, 1.24, aspect < 1.45 ? 9.2 : 8.65),
+          target: new THREE.Vector3(0.35, 0.56, 0),
+        };
+      }
+      return {
+        pos: new THREE.Vector3(compact ? 5.25 : 5.15, compact ? 1.26 : 1.28, compact ? 5.05 : 4.95),
+        target: new THREE.Vector3(0, 0.44, 0),
+      };
+    };
+    const initialFraming = computeFraming(width, height);
+    const defaultCamPos = initialFraming.pos.clone();
+    const defaultTarget = initialFraming.target.clone();
 
     const camera = new THREE.PerspectiveCamera(showroomMode ? 34 : compact ? 30 : 28, width / height, 0.1, 100);
     camera.position.copy(defaultCamPos);
@@ -642,6 +660,14 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (showroomMode && !isDragging) {
+        const next = computeFraming(w, h);
+        defaultCamPos.copy(next.pos);
+        defaultTarget.copy(next.target);
+        camera.position.copy(next.pos);
+        controls.target.copy(next.target);
+        controls.update();
+      }
     });
     resizeObserver.observe(container);
 
