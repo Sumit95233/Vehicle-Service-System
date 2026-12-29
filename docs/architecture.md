@@ -1,18 +1,25 @@
-# Architecture Overview
+# Architecture Overview (v2.0 — Multi-Database Cluster)
 
-AutoPulse separates responsibilities into a clean REST API layer (`backend/`) and a typed single-page application (`frontend/`).
+AutoPulse isolates every business domain into its own dedicated database engine for smooth concurrent operations, zero write-lock contention between audit telemetry and workshop transactions, and independent PostgreSQL scaling.
 
 ```mermaid
-flowchart LR
+flowchart TB
   UI["React 19 + TypeScript + Recharts"] -->|Bearer JWT / REST| API["FastAPI v1 Routers"]
-  API --> SVC["Domain Services (Billing, Inventory, Workflow, Analytics)"]
-  SVC --> ORM["SQLAlchemy 2.0 ORM"]
-  ORM --> DB[("SQLite / PostgreSQL")]
+  API --> SVC["Domain Services & Cross-DB Orchestration"]
+  SVC --> IDB[("identity.db — Users & Customers")]
+  SVC --> FDB[("fleet.db — Vehicles, Schedules, Fuel")]
+  SVC --> WDB[("workshop.db — Catalog, Bays, Parts, Orders")]
+  SVC --> BDB[("billing.db — GST Invoices & Payments")]
+  SVC --> TDB[("telemetry.db — Isolated Audit Logs")]
 ```
 
-## Key Design Decisions
-- **Thin Routers, Fat Services**: Routers handle HTTP parsing, auth dependencies, and status codes; business rules (state machine transitions, GST splits, stock deductions, mileage computation) live inside `backend/app/services/`.
-- **State-Machine Work Orders**: `ALLOWED_TRANSITIONS` prevents invalid leaps such as moving directly from `pending` to `delivered`.
-- **Automatic Side Effects**: Adding/removing spare parts on a work order atomically adjusts `parts.quantity_in_stock`; status updates synchronize `service_bays.status` and `vehicles.status`.
-- **Role-Based Security**: `require_roles(...)` enforces server-side RBAC for `admin`, `advisor`, `mechanic`, and `customer` roles.
-- **Zero-Setup Persistence**: Defaults to SQLite with foreign-key enforcement (`PRAGMA foreign_keys=ON`) and idempotent seeding; set `DATABASE_URL` to switch to PostgreSQL.
+## Five Domain-Isolated Databases
+| Database | Env Variable | Tables | Tuning |
+| :--- | :--- | :--- | :--- |
+| `identity.db` | `IDENTITY_DATABASE_URL` | `users`, `customers` | WAL + `busy_timeout=5000` + `foreign_keys=ON` |
+| `fleet.db` | `FLEET_DATABASE_URL` | `vehicles`, `maintenance_schedules`, `service_reminders`, `fuel_logs` | WAL + `busy_timeout=5000` + `foreign_keys=ON` |
+| `workshop.db` | `WORKSHOP_DATABASE_URL` | `service_catalog`, `service_bays`, `parts`, `work_orders`, `work_order_items` | WAL + `busy_timeout=5000` + `foreign_keys=ON` |
+| `billing.db` | `BILLING_DATABASE_URL` | `invoices`, `payments` | WAL + `busy_timeout=5000` + `foreign_keys=ON` |
+| `telemetry.db` | `TELEMETRY_DATABASE_URL` | `audit_logs` | WAL + isolated non-blocking writes |
+
+Intra-database relationships enforce strict foreign keys. Cross-database links use indexed logical IDs validated at the API/service boundary and hydrated via batched dictionary lookups (zero N+1 queries). Monitor all five databases live via `GET /api/v1/system/databases` or the **Analytics & DBs** dashboard page.
