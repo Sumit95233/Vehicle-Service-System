@@ -106,10 +106,10 @@ export function buildSportsCar(initialPalette: CarPalette = CAR_PALETTES[0]): Bu
 
   const bodyMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(initialPalette.hex),
-    metalness: 0.86,
-    roughness: 0.2,
+    metalness: 0.82,
+    roughness: 0.16,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.07,
+    clearcoatRoughness: 0.05,
     reflectivity: 1.0,
   });
 
@@ -133,24 +133,23 @@ export function buildSportsCar(initialPalette: CarPalette = CAR_PALETTES[0]): Bu
   const accentMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(initialPalette.accentHex),
     emissive: new THREE.Color(initialPalette.accentHex),
-    emissiveIntensity: 1.7,
+    emissiveIntensity: 1.15,
     metalness: 0.5,
-    roughness: 0.2,
+    roughness: 0.16,
     toneMapped: false,
   });
 
   const headLedMat = new THREE.MeshStandardMaterial({
     color: 0xe6f4ff,
     emissive: 0xd9f2ff,
-    emissiveIntensity: 3.1,
+    emissiveIntensity: 1.65,
     toneMapped: false,
   });
 
   const tailLedMat = new THREE.MeshStandardMaterial({
     color: 0xff3b1f,
     emissive: 0xff2b10,
-    emissiveIntensity: 3.2,
-    toneMapped: false,
+    emissiveIntensity: 1.85,
   });
 
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x101318, metalness: 0.08, roughness: 0.82 });
@@ -317,15 +316,15 @@ export function buildSportsCar(initialPalette: CarPalette = CAR_PALETTES[0]): Bu
     const beamMat = new THREE.MeshBasicMaterial({
       color: 0xbde6ff,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.055,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
     beamMaterials.push(beamMat);
-    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.95, 5.2, 24, 1, true), beamMat);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.58, 3.8, 24, 1, true), beamMat);
     beam.rotation.z = Math.PI / 2;
-    beam.position.set(4.9, 0.52, side * 0.62);
+    beam.position.set(4.15, 0.54, side * 0.62);
     bodyGroup.add(beam);
   }
 
@@ -338,7 +337,7 @@ export function buildSportsCar(initialPalette: CarPalette = CAR_PALETTES[0]): Bu
   const underglowMaterial = new THREE.MeshBasicMaterial({
     color: new THREE.Color(initialPalette.accentHex),
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.18,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
