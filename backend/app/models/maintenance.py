@@ -4,7 +4,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import Boolean, Date, DateTime, Enum, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import FleetBase
 
 
 class ReminderStatus(str, enum.Enum):
@@ -15,7 +15,7 @@ class ReminderStatus(str, enum.Enum):
     DISMISSED = "dismissed"
 
 
-class MaintenanceSchedule(Base):
+class MaintenanceSchedule(FleetBase):
     __tablename__ = "maintenance_schedules"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
@@ -34,7 +34,7 @@ class MaintenanceSchedule(Base):
     reminders = relationship("ServiceReminder", back_populates="schedule", cascade="all, delete-orphan")
 
 
-class ServiceReminder(Base):
+class ServiceReminder(FleetBase):
     __tablename__ = "service_reminders"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
@@ -53,4 +53,5 @@ class ServiceReminder(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
+    vehicle = relationship("Vehicle", back_populates="reminders")
     schedule = relationship("MaintenanceSchedule", back_populates="reminders")

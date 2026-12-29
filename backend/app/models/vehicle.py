@@ -1,10 +1,10 @@
 import enum
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Date, DateTime, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import Date, DateTime, Enum, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import FleetBase
 
 
 class FuelType(str, enum.Enum):
@@ -22,11 +22,12 @@ class VehicleStatus(str, enum.Enum):
     INACTIVE = "inactive"
 
 
-class Vehicle(Base):
+class Vehicle(FleetBase):
     __tablename__ = "vehicles"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"), nullable=False, index=True)
+    # Logical reference to identity.db -> customers.id
+    customer_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     registration_number: Mapped[str] = mapped_column(String(30), unique=True, index=True, nullable=False)
     vin: Mapped[str] = mapped_column(String(32), unique=True, index=True, nullable=False)
     make: Mapped[str] = mapped_column(String(60), nullable=False, index=True)
@@ -53,7 +54,6 @@ class Vehicle(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
-    customer = relationship("Customer", back_populates="vehicles")
-    work_orders = relationship("WorkOrder", back_populates="vehicle", cascade="all, delete-orphan")
     maintenance_schedules = relationship("MaintenanceSchedule", back_populates="vehicle", cascade="all, delete-orphan")
     fuel_logs = relationship("FuelLog", back_populates="vehicle", cascade="all, delete-orphan")
+    reminders = relationship("ServiceReminder", back_populates="vehicle", cascade="all, delete-orphan")

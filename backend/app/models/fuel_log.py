@@ -3,10 +3,10 @@ from datetime import date, datetime, timezone
 from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import FleetBase
 
 
-class FuelLog(Base):
+class FuelLog(FleetBase):
     __tablename__ = "fuel_logs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
