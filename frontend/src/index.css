@@ -6,45 +6,42 @@
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --color-copper-50: #fff4ed;
-  --color-copper-100: #ffe6d5;
   --color-copper-400: #f08a56;
   --color-copper-500: #e06a36;
-  --color-copper-600: #b84b1e;
 }
 
 :root {
-  --bg-canvas: #f2f4f8;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f7f9fc;
-  --bg-subtle: #ebeff5;
-  --text-primary: #0b1220;
-  --text-secondary: #3b4a62;
+  --bg-canvas: #eef2f7;
+  --bg-surface: rgba(255, 255, 255, 0.78);
+  --bg-elevated: rgba(248, 250, 252, 0.82);
+  --bg-subtle: rgba(226, 232, 240, 0.6);
+  --text-primary: #090e1a;
+  --text-secondary: #334155;
   --text-muted: #64748b;
-  --border-color: #e2e7ef;
-  --border-strong: #cbd3df;
-  --accent: #d95d28;
-  --accent-hover: #bd4c1c;
-  --accent-soft: rgba(217, 93, 48, 0.11);
-  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -16px rgba(15, 23, 42, 0.1);
+  --border-color: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --accent: #10b981;
+  --accent-hover: #059669;
+  --accent-soft: rgba(16, 185, 129, 0.12);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --card-shadow: 0 12px 36px -18px rgba(15, 23, 42, 0.14);
 }
 
 .dark {
-  --bg-canvas: #06090f;
-  --bg-surface: #0e141f;
-  --bg-elevated: #141c2b;
-  --bg-subtle: #1a2436;
-  --text-primary: #f2f5fa;
-  --text-secondary: #c4cede;
-  --text-muted: #7f90ab;
-  --border-color: rgba(148, 163, 184, 0.12);
-  --border-strong: rgba(148, 163, 184, 0.22);
-  --accent: #ec7d47;
-  --accent-hover: #d96230;
-  --accent-soft: rgba(236, 125, 71, 0.14);
-  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.055);
-  --card-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 16px 40px -24px rgba(0, 0, 0, 0.75);
+  --bg-canvas: #04070d;
+  --bg-surface: rgba(13, 19, 31, 0.62);
+  --bg-elevated: rgba(20, 28, 45, 0.58);
+  --bg-subtle: rgba(30, 41, 59, 0.55);
+  --text-primary: #f4f7fc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #8294b0;
+  --border-color: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --accent: #22d3ee;
+  --accent-hover: #06b6d4;
+  --accent-soft: rgba(34, 211, 238, 0.14);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+  --card-shadow: 0 18px 48px -22px rgba(0, 0, 0, 0.85);
 }
 
 html, body {
@@ -52,41 +49,95 @@ html, body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  background-image: radial-gradient(circle at 12% -5%, rgba(236, 125, 71, 0.08), transparent 36%),
-                    radial-gradient(circle at 88% 0%, rgba(56, 189, 248, 0.06), transparent 32%);
-  background-attachment: fixed;
+  overflow-x: hidden;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
+.tabular-nums { font-variant-numeric: tabular-nums; }
 
+/* True Liquid Glass Material */
 .surface-card {
-  background-color: var(--bg-surface);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--bg-surface) 92%, rgba(255, 255, 255, 0.08)) 0%,
+    var(--bg-surface) 100%
+  );
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: 20px;
   box-shadow: var(--card-highlight), var(--card-shadow);
 }
 
 .glass-panel {
-  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-color);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(10, 15, 28, 0.62) 48%,
+    rgba(6, 10, 20, 0.78) 100%
+  );
+  backdrop-filter: blur(32px) saturate(185%);
+  -webkit-backdrop-filter: blur(32px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 28px 70px -24px rgba(0, 0, 0, 0.88);
+}
+
+/* Flowing Liquid Ambient Aurora Layer */
+@keyframes blob-drift-a {
+  0%, 100% { transform: translate(0%, 0%) scale(1) rotate(0deg); }
+  33% { transform: translate(8%, 10%) scale(1.16) rotate(40deg); }
+  66% { transform: translate(-6%, 4%) scale(0.94) rotate(-25deg); }
+}
+@keyframes blob-drift-b {
+  0%, 100% { transform: translate(0%, 0%) scale(1) rotate(0deg); }
+  33% { transform: translate(-10%, -8%) scale(1.18) rotate(-45deg); }
+  66% { transform: translate(7%, -12%) scale(0.92) rotate(30deg); }
+}
+@keyframes blob-drift-c {
+  0%, 100% { transform: translate(0%, 0%) scale(1.05); }
+  50% { transform: translate(-5%, 12%) scale(0.9); }
+}
+
+.liquid-blob-a { animation: blob-drift-a 16s ease-in-out infinite; }
+.liquid-blob-b { animation: blob-drift-b 21s ease-in-out infinite; }
+.liquid-blob-c { animation: blob-drift-c 14s ease-in-out infinite; }
+
+/* Animated liquid shimmer button */
+@keyframes sheen-slide {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(220%) skewX(-18deg); }
+}
+
+.btn-liquid {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, #10b981 0%, #06b6d4 52%, #3b82f6 100%);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 12px 30px -10px rgba(6, 182, 212, 0.55);
+}
+.btn-liquid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  transition: transform 0.65s ease;
+}
+.btn-liquid:hover::after {
+  animation: sheen-slide 0.9s ease;
 }
 
 .blueprint-grid {
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
-  background-size: 36px 36px;
+    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
 @keyframes pulse-live {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.45); opacity: 0.4; }
+  50% { transform: scale(1.6); opacity: 0.35; }
 }
-
 .live-dot {
   position: relative;
   display: inline-flex;
@@ -105,14 +156,12 @@ html, body {
 }
 
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+.animate-fade-up { animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-.animate-fade-up {
-  animation: fade-up 0.35s ease-out both;
-}
-
+/* Authentic Indian HSRP License Plate */
 .hsrp-plate {
   display: inline-flex;
   align-items: center;
@@ -124,15 +173,12 @@ html, body {
   font-family: var(--font-mono);
   font-weight: 700;
   letter-spacing: 0.04em;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
 }
-
 .dark .hsrp-plate {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: linear-gradient(180deg, #f1f5f9 0%, #dce2ec 100%);
-  color: #0b1220;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, #f8fafc 0%, #dce2ec 100%);
 }
-
 .hsrp-band {
   display: flex;
   flex-direction: column;
@@ -145,32 +191,13 @@ html, body {
   padding: 2px 4px;
   line-height: 1.05;
   align-self: stretch;
-  letter-spacing: 0.02em;
 }
 
-.scrollbar-thin::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 9999px;
-}
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 9999px; }
 
 @media print {
-  body {
-    background: #ffffff !important;
-    background-image: none !important;
-    color: #000000 !important;
-  }
-  .no-print {
-    display: none !important;
-  }
-  .print-sheet {
-    border: none !important;
-    box-shadow: none !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    padding: 0 !important;
-  }
+  body { background: #ffffff !important; color: #000000 !important; }
+  .no-print { display: none !important; }
+  .print-sheet { border: none !important; box-shadow: none !important; background: #ffffff !important; color: #000000 !important; padding: 0 !important; backdrop-filter: none !important; }
 }
