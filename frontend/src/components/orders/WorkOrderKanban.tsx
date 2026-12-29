@@ -22,13 +22,13 @@ export function WorkOrderKanban({
   onAdvance: (order: WorkOrder, next: WorkOrderStatus) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+    <div className="flex overflow-x-auto gap-3.5 pb-2 snap-x scrollbar-thin 2xl:grid 2xl:grid-cols-5 2xl:overflow-visible">
       {STAGES.map((stage) => {
         const colOrders = orders.filter((o) => o.status === stage.status);
         return (
-          <div key={stage.status} className={`rounded-2xl border border-[var(--border-color)] border-t-[3px] ${stage.accent} bg-[var(--bg-elevated)]/65 p-3 flex flex-col min-h-[280px]`}>
+          <div key={stage.status} className={`min-w-[264px] shrink-0 snap-start 2xl:min-w-0 rounded-2xl border border-[var(--border-color)] border-t-[3px] ${stage.accent} bg-[var(--bg-elevated)]/65 p-3 flex flex-col min-h-[280px]`}>
             <div className="flex items-center justify-between px-1 mb-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">{stage.label}</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] whitespace-nowrap">{stage.label}</span>
               <span className="rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-mono font-semibold tabular-nums text-[var(--text-primary)]">{colOrders.length}</span>
             </div>
             <div className="space-y-2.5 flex-1">
@@ -38,7 +38,7 @@ export function WorkOrderKanban({
                 colOrders.map((o) => (
                   <TiltCard3D key={o.id} maxTilt={5} className="rounded-2xl"><div onClick={() => onSelect(o)} className="surface-card p-3 space-y-2.5 cursor-pointer hover:border-[var(--accent)] transition-colors">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] font-bold text-[var(--accent)]">{o.order_number}</span>
+                      <span className="font-mono text-[11px] font-bold text-[var(--accent)] whitespace-nowrap">{o.order_number}</span>
                       <StatusPill status={o.priority} />
                     </div>
                     <div className="space-y-1.5">

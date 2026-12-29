@@ -53,9 +53,9 @@ export function InvoicesPage() {
   }
 
   const columns: Column<Invoice>[] = [
-    { key: "num", header: "Invoice #", render: (i) => <div><p className="font-mono text-xs font-semibold text-[var(--accent)]">{i.invoice_number}</p><p className="text-[11px] font-mono text-[var(--text-muted)]">{i.order_number}</p></div> },
-    { key: "cust", header: "Customer / Vehicle", render: (i) => <div><p className="font-medium text-xs">{i.customer_name}</p><div className="flex items-center gap-1.5 mt-0.5"><LicensePlate plate={i.registration_number} size="xs" /><span className="text-[11px] text-[var(--text-muted)]">{i.vehicle_label}</span></div></div> },
-    { key: "issued", header: "Issued", render: (i) => <span className="text-xs text-[var(--text-muted)]">{formatDate(i.issued_date)}</span> },
+    { key: "num", header: "Invoice #", render: (i) => <div className="whitespace-nowrap"><p className="font-mono text-xs font-semibold text-[var(--accent)]">{i.invoice_number}</p><p className="text-[11px] font-mono text-[var(--text-muted)]">{i.order_number}</p></div> },
+    { key: "cust", header: "Customer / Vehicle", render: (i) => <div className="min-w-[210px]"><p className="font-medium text-xs whitespace-nowrap">{i.customer_name}</p><div className="flex flex-wrap items-center gap-1.5 mt-1"><LicensePlate plate={i.registration_number} size="xs" /><span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">{i.vehicle_label}</span></div></div> },
+    { key: "issued", header: "Issued", render: (i) => <span className="text-xs text-[var(--text-muted)] whitespace-nowrap">{formatDate(i.issued_date)}</span> },
     { key: "tax", header: "CGST + SGST", render: (i) => <span className="text-xs tabular-nums text-[var(--text-secondary)]">{formatINRPrecise(i.cgst_amount + i.sgst_amount)}</span> },
     { key: "total", header: "Grand Total", render: (i) => <span className="text-xs font-semibold tabular-nums">{formatINRPrecise(i.total_amount)}</span> },
     { key: "bal", header: "Balance Due", render: (i) => <span className={`text-xs font-semibold tabular-nums ${i.balance_due > 0 ? "text-amber-400" : "text-emerald-400"}`}>{formatINRPrecise(i.balance_due)}</span> },
@@ -87,8 +87,8 @@ export function InvoicesPage() {
         title="Invoices & GST Billing"
         subtitle="Itemized CGST/SGST tax invoices, multi-mode payments, and printable receipts."
         actions={
-          <>
-            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as "" | InvoiceStatus)} className="w-36 py-1.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as "" | InvoiceStatus)} className="w-auto min-w-[138px] py-1.5 text-xs shrink-0">
               <option value="">All Statuses</option>
               <option value="unpaid">Unpaid</option>
               <option value="partial">Partial</option>
@@ -99,7 +99,7 @@ export function InvoicesPage() {
                 <Download className="h-4 w-4" /> Export CSV
               </Button>
             )}
-          </>
+          </div>
         }
       />
 

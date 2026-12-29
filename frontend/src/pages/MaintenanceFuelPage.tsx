@@ -125,14 +125,14 @@ export function MaintenanceFuelPage() {
         title="Preventive Maintenance & Fuel Logs"
         subtitle="Interval-based service plans, overdue reminders, and real-world km/L efficiency tracking."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {canManage && <Button size="sm" variant="secondary" onClick={() => setSchOpen(true)}><CalendarClock className="h-4 w-4" /> Add Schedule</Button>}
             {isStaff && <Button size="sm" onClick={() => setFuelOpen(true)}><Fuel className="h-4 w-4" /> Log Fuel</Button>}
           </div>
         }
       />
 
-      <div className="flex gap-2 border-b border-[var(--border-color)] pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-[var(--border-color)] pb-3">
         {(["schedules", "reminders", "fuel"] as const).map((t) => (
           <Button key={t} size="sm" variant={tab === t ? "primary" : "ghost"} onClick={() => setTab(t)}>
             {t === "schedules" ? `Schedules (${schedules.length})` : t === "reminders" ? `Reminders (${reminders.length})` : `Fuel Logs (${fuelLogs.length})`}

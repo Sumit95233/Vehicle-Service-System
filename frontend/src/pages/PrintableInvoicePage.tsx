@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Printer, Gauge } from "lucide-react";
+import { ArrowLeft, Printer, Droplets } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDate, formatINRPrecise, humanizeStatus } from "../lib/format";
 import { Button } from "../components/ui/FormControls";
@@ -29,11 +29,11 @@ export function PrintableInvoicePage() {
         <Button onClick={() => window.print()}><Printer className="h-4 w-4" /> Print / Save PDF</Button>
       </div>
 
-      <div className="print-sheet surface-card p-8 space-y-8">
+      <div className="print-sheet surface-card p-5 sm:p-8 space-y-8">
         <div className="flex flex-wrap justify-between gap-6 border-b border-[var(--border-color)] pb-6">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-[var(--accent)]">
-              <Gauge className="h-6 w-6" />
+              <Droplets className="h-6 w-6" />
               <span className="font-[var(--font-display)] text-xl font-bold text-[var(--text-primary)]">{payload.company_name}</span>
             </div>
             <p className="text-xs text-[var(--text-muted)] max-w-sm">{payload.company_address}</p>
@@ -63,7 +63,7 @@ export function PrintableInvoicePage() {
           </div>
         </div>
 
-        <table className="w-full text-sm border-collapse">
+        <div className="overflow-x-auto scrollbar-thin"><table className="w-full min-w-[560px] text-sm border-collapse">
           <thead>
             <tr className="border-y border-[var(--border-color)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
               <th className="py-2.5 text-left">Type</th>
@@ -84,7 +84,7 @@ export function PrintableInvoicePage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
 
         <div className="flex justify-end">
           <div className="w-full max-w-xs space-y-2 text-sm border-t border-[var(--border-color)] pt-4">
