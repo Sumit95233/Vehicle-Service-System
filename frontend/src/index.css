@@ -9,38 +9,42 @@
   --color-copper-50: #fff4ed;
   --color-copper-100: #ffe6d5;
   --color-copper-400: #f08a56;
-  --color-copper-500: #d96230;
+  --color-copper-500: #e06a36;
   --color-copper-600: #b84b1e;
 }
 
 :root {
-  --bg-canvas: #f4f6f9;
+  --bg-canvas: #f2f4f8;
   --bg-surface: #ffffff;
-  --bg-elevated: #f8fafc;
-  --bg-subtle: #eef2f6;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
+  --bg-elevated: #f7f9fc;
+  --bg-subtle: #ebeff5;
+  --text-primary: #0b1220;
+  --text-secondary: #3b4a62;
   --text-muted: #64748b;
-  --border-color: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --accent: #d96230;
-  --accent-hover: #c05224;
-  --accent-soft: rgba(217, 98, 48, 0.12);
+  --border-color: #e2e7ef;
+  --border-strong: #cbd3df;
+  --accent: #d95d28;
+  --accent-hover: #bd4c1c;
+  --accent-soft: rgba(217, 93, 48, 0.11);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -16px rgba(15, 23, 42, 0.1);
 }
 
 .dark {
-  --bg-canvas: #090d14;
-  --bg-surface: #111723;
-  --bg-elevated: #161f2f;
-  --bg-subtle: #1c2638;
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #8b9bb4;
-  --border-color: #1f2a3d;
-  --border-strong: #2d3c56;
-  --accent: #e87a45;
+  --bg-canvas: #06090f;
+  --bg-surface: #0e141f;
+  --bg-elevated: #141c2b;
+  --bg-subtle: #1a2436;
+  --text-primary: #f2f5fa;
+  --text-secondary: #c4cede;
+  --text-muted: #7f90ab;
+  --border-color: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.22);
+  --accent: #ec7d47;
   --accent-hover: #d96230;
-  --accent-soft: rgba(232, 122, 69, 0.15);
+  --accent-soft: rgba(236, 125, 71, 0.14);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --card-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 16px 40px -24px rgba(0, 0, 0, 0.75);
 }
 
 html, body {
@@ -48,6 +52,9 @@ html, body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  background-image: radial-gradient(circle at 12% -5%, rgba(236, 125, 71, 0.08), transparent 36%),
+                    radial-gradient(circle at 88% 0%, rgba(56, 189, 248, 0.06), transparent 32%);
+  background-attachment: fixed;
 }
 
 .tabular-nums {
@@ -57,7 +64,88 @@ html, body {
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: 16px;
+  box-shadow: var(--card-highlight), var(--card-shadow);
+}
+
+.glass-panel {
+  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-color);
+}
+
+.blueprint-grid {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+@keyframes pulse-live {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.4; }
+}
+
+.live-dot {
+  position: relative;
+  display: inline-flex;
+  height: 8px;
+  width: 8px;
+  border-radius: 9999px;
+  background-color: #10b981;
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: #10b981;
+  animation: pulse-live 2s ease-in-out infinite;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.35s ease-out both;
+}
+
+.hsrp-plate {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  background: linear-gradient(180deg, #f8fafc 0%, #e5e9f0 100%);
+  color: #0b1220;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.dark .hsrp-plate {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(180deg, #f1f5f9 0%, #dce2ec 100%);
+  color: #0b1220;
+}
+
+.hsrp-band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 7px;
+  font-weight: 700;
+  padding: 2px 4px;
+  line-height: 1.05;
+  align-self: stretch;
+  letter-spacing: 0.02em;
 }
 
 .scrollbar-thin::-webkit-scrollbar {
@@ -72,6 +160,7 @@ html, body {
 @media print {
   body {
     background: #ffffff !important;
+    background-image: none !important;
     color: #000000 !important;
   }
   .no-print {
