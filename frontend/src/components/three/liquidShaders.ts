@@ -1,9 +1,8 @@
 export const LIQUID_SHEEN_VERTEX = /* glsl */ `
-  varying vec3 vWorldPos;
+  varying vec2 vLocalPos;
   void main() {
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vWorldPos = wp.xyz;
-    gl_Position = projectionMatrix * viewMatrix * wp;
+    vLocalPos = position.xy;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
@@ -11,7 +10,7 @@ export const LIQUID_SHEEN_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uSurge;
   uniform vec3 uAccent;
-  varying vec3 vWorldPos;
+  varying vec2 vLocalPos;
 
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -33,35 +32,39 @@ export const LIQUID_SHEEN_FRAGMENT = /* glsl */ `
     float a = 0.5;
     for (int i = 0; i < 4; i++) {
       v += a * noise(p);
-      p = p * 2.04 + vec2(3.1, 7.2);
+      p = p * 2.05 + vec2(3.1, 7.2);
       a *= 0.5;
     }
     return v;
   }
 
   void main() {
-    float dist = length(vWorldPos.xz);
+    float dist = length(vLocalPos);
 
-    // Subtle organic wet-concrete micro-variation for genuine floor realism
-    float micro = fbm(vWorldPos.xz * 1.45);
-    float puddle = smoothstep(0.32, 0.72, micro);
+    // Organic brushed wet-concrete variation with realistic damp sheen puddles
+    float macro = fbm(vLocalPos * 0.55);
+    float micro = fbm(vLocalPos * 2.4);
+    float grain = hash(floor(vLocalPos * 26.0)) * 0.008;
+    float wetness = smoothstep(0.30, 0.68, macro * 0.72 + micro * 0.28);
 
-    // Whisper-subtle animated liquid mercury ripples when Fluid mode is ON
-    float wavePhase = dist * 3.1 - uTime * (1.8 + uSurge * 2.4);
-    float ring = pow(clamp(sin(wavePhase) * 0.5 + 0.5, 0.0, 1.0), 22.0);
-    float ringMask = smoothstep(2.1, 3.3, dist) * exp(-dist * 0.16);
+    // Soft studio key spotlight pool directly under the vehicle
+    float keyPool = exp(-dist * dist * 0.065);
 
-    // Deep dark concrete base tone
-    vec3 concrete = vec3(0.022, 0.027, 0.038) + micro * 0.018;
-    vec3 col = concrete;
-    col += uAccent * ring * ringMask * (0.04 + uSurge * 0.42);
+    // Whisper-subtle animated liquid ripples (visible mainly when Fluid mode is toggled ON)
+    float wavePhase = dist * 2.8 - uTime * (1.7 + uSurge * 2.3);
+    float ring = pow(clamp(sin(wavePhase) * 0.5 + 0.5, 0.0, 1.0), 24.0);
+    float ringMask = smoothstep(1.9, 3.0, dist) * exp(-dist * 0.14);
 
-    // Fade outer floor cleanly into dark cyclorama horizon
-    float vignette = smoothstep(3.8, 13.5, dist);
+    vec3 concrete = vec3(0.022, 0.026, 0.034) + micro * 0.016 + grain;
+    concrete += vec3(0.020, 0.028, 0.038) * keyPool;
+    vec3 col = concrete + uAccent * ring * ringMask * (0.015 + uSurge * 0.42);
 
-    // Low alpha over wet puddles lets the REAL 2048px BMW M4 reflection gleam naturally!
-    float baseAlpha = mix(0.26, 0.56, 1.0 - puddle);
-    float alpha = clamp(mix(baseAlpha, 0.99, vignette) + ring * ringMask * uSurge * 0.18, 0.0, 1.0);
+    // Fade outer edges seamlessly into the dark cyclorama studio horizon
+    float vignette = smoothstep(4.6, 13.8, dist);
+
+    // Lower alpha over damp patches lets the crisp 2048px BMW M4 reflection show through!
+    float baseAlpha = mix(0.24, 0.54, 1.0 - wetness);
+    float alpha = clamp(mix(baseAlpha, 0.99, vignette) + ring * ringMask * uSurge * 0.16, 0.0, 1.0);
 
     gl_FragColor = vec4(col, alpha);
   }
