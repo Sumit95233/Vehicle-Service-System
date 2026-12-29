@@ -193,10 +193,11 @@ def remove_order_item(order_id: int, item_id: int, db: Session = Depends(get_db)
         part = db.get(Part, item.part_id)
         if part:
             restock_part(db, part, item.quantity)
+    removed_desc = item.description
     db.delete(item)
     db.flush()
     db.refresh(order)
     recalculate_order_total(order)
-    log_action(db, action="work_order.item_remove", entity_type="work_order", entity_id=order.order_number, summary=f"Removed {item.description} from {order.order_number}", actor=actor)
+    log_action(db, action="work_order.item_remove", entity_type="work_order", entity_id=order.order_number, summary=f"Removed {removed_desc} from {order.order_number}", actor=actor)
     db.commit()
     return _serialize_order(_load_order(db, order.id))
