@@ -42,7 +42,7 @@ export function DashboardPage() {
   const statusChartData = summary.order_status_breakdown.filter((d) => d.count > 0).map((d) => ({ name: humanizeStatus(d.status), count: d.count }));
   const bayPieData = [
     { name: "Available", value: bays.filter((b) => b.status === "available").length, color: "#10b981" },
-    { name: "Occupied", value: bays.filter((b) => b.status === "occupied").length, color: "#ec7d47" },
+    { name: "Occupied", value: bays.filter((b) => b.status === "occupied").length, color: "#22d3ee" },
     { name: "Maintenance", value: bays.filter((b) => b.status === "maintenance").length, color: "#f59e0b" },
   ].filter((d) => d.value > 0);
 
@@ -58,7 +58,7 @@ export function DashboardPage() {
         className="surface-card relative overflow-hidden p-0 grid lg:grid-cols-12"
       >
         <div className="lg:col-span-5 relative z-10 p-6 sm:p-7 flex flex-col justify-between gap-5">
-          <div className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-orange-500/18 blur-3xl" />
+          <div className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-cyan-500/16 blur-3xl" />
           <div className="relative space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-300">
               <span className="live-dot" />
@@ -74,13 +74,13 @@ export function DashboardPage() {
           {canManage && (
             <div className="relative flex flex-wrap gap-2.5">
               <Link to="/vehicles"><Button variant="secondary" size="md"><Car className="h-4 w-4" /> Fleet Registry</Button></Link>
-              <Link to="/work-orders"><Button size="md" className="shadow-[0_0_20px_rgba(236,125,71,0.3)]"><Plus className="h-4 w-4" /> New Job Card <ArrowUpRight className="h-3.5 w-3.5" /></Button></Link>
+              <Link to="/work-orders"><Button size="md" className="btn-cyber-glow border-0"><Plus className="h-4 w-4" /> New Job Card <ArrowUpRight className="h-3.5 w-3.5" /></Button></Link>
             </div>
           )}
         </div>
 
         {/* Live 3D Moving Car Bay */}
-        <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[340px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#060910]">
+        <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[360px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#060910]">
           <Suspense fallback={<div className="absolute inset-0 bg-[#060910]" />}>
             <CarShowcase3D
               compact
@@ -123,8 +123,8 @@ export function DashboardPage() {
               <AreaChart data={summary.revenue_trend}>
                 <defs>
                   <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#ec7d47" stopOpacity={0.38} />
-                    <stop offset="95%" stopColor="#ec7d47" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="#22d3ee" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#10b981" stopOpacity={0.32} />
@@ -135,7 +135,7 @@ export function DashboardPage() {
                 <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#8b9bb4" }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: "#8b9bb4" }} axisLine={false} tickLine={false} tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} />
                 <Tooltip contentStyle={{ background: "#0e141f", border: "1px solid rgba(148,163,184,0.22)", borderRadius: 12, fontSize: 12 }} formatter={(v: number) => formatINR(v)} />
-                <Area type="monotone" dataKey="revenue" name="Billed" stroke="#ec7d47" strokeWidth={2.5} fill="url(#revGrad)" />
+                <Area type="monotone" dataKey="revenue" name="Billed" stroke="#22d3ee" strokeWidth={2.5} fill="url(#revGrad)" />
                 <Area type="monotone" dataKey="collected" name="Collected" stroke="#10b981" strokeWidth={2.5} fill="url(#colGrad)" />
               </AreaChart>
             </ResponsiveContainer>
@@ -154,7 +154,7 @@ export function DashboardPage() {
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "#8b9bb4" }} axisLine={false} tickLine={false} />
                 <YAxis type="category" dataKey="name" width={98} tick={{ fontSize: 11, fill: "#8b9bb4" }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ background: "#0e141f", border: "1px solid rgba(148,163,184,0.22)", borderRadius: 12, fontSize: 12 }} />
-                <Bar dataKey="count" name="Orders" fill="#ec7d47" radius={[0, 6, 6, 0]} isAnimationActive={false} />
+                <Bar dataKey="count" name="Orders" fill="#22d3ee" radius={[0, 6, 6, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, ClipboardList, Car, Users, Package, Wrench, Receipt,
-  CalendarClock, BarChart3, Sun, Moon, LogOut, Menu, X, Search, Gauge, Database,
+  CalendarClock, BarChart3, Sun, Moon, LogOut, Menu, X, Search, Droplets, Database,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
@@ -57,12 +57,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const sidebarContent = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center gap-3 border-b border-[var(--border-color)] px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#f08a56] to-[#c94f1c] text-white shadow-lg shadow-orange-500/20">
-          <Gauge className="h-5 w-5" />
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-emerald-500 text-white shadow-[0_0_22px_rgba(34,211,238,0.4)]">
+          <Droplets className="h-5 w-5" />
         </div>
         <div className="leading-tight">
           <p className="font-[var(--font-display)] text-base font-bold tracking-tight text-[var(--text-primary)]">AutoPulse</p>
-          <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]">Fleet &amp; Service OS</p>
+          <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]">Fluid Service OS</p>
         </div>
       </div>
 

@@ -132,7 +132,7 @@ export function LoginPage() {
       </Suspense>
 
       {/* Atmospheric Edge Readability Vignettes (keeps center car crystal clear!) */}
-      <div className="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-r from-[#040812]/80 via-transparent to-[#040812]/82" />
+      <div className="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-r from-[#040812]/62 via-transparent to-[#040812]/74" />
       <div className="pointer-events-none fixed inset-x-0 top-0 h-28 z-[1] bg-gradient-to-b from-[#040812]/85 to-transparent" />
       <div className="pointer-events-none fixed inset-x-0 bottom-0 h-40 z-[1] bg-gradient-to-t from-[#040812]/92 via-[#040812]/45 to-transparent" />
 
