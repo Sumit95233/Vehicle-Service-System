@@ -5,7 +5,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { RotateCw, ScanLine, Waves } from "lucide-react";
 import { createStudioEnvironment } from "./createStudioEnvironment";
-import { buildFuturisticShowroom } from "./showroomProps";
+import { buildGalleryStudio } from "./showroomProps";
 import { LIQUID_SHEEN_FRAGMENT, LIQUID_SHEEN_VERTEX } from "./liquidShaders";
 import { cn } from "../../lib/format";
 
@@ -21,12 +21,12 @@ export interface BmwPaint {
 }
 
 export const BMW_PAINTS: BmwPaint[] = [
-  { id: "iom_green", label: "Isle of Man Green", hex: "#0b5c43", metalness: 0.78, roughness: 0.22, clearcoat: 1.0, accent: "#22d3ee", swatch: "linear-gradient(135deg,#10b981,#063b2b)" },
-  { id: "sapphire", label: "Black Sapphire", hex: "#0e131b", metalness: 0.88, roughness: 0.16, clearcoat: 1.0, accent: "#38bdf8", swatch: "linear-gradient(135deg,#334155,#05070c)" },
-  { id: "portimao", label: "Frozen Portimao Blue", hex: "#0f3c85", metalness: 0.72, roughness: 0.34, clearcoat: 0.45, accent: "#38bdf8", swatch: "linear-gradient(135deg,#38bdf8,#172554)" },
-  { id: "toronto", label: "Toronto Red", hex: "#9b1717", metalness: 0.78, roughness: 0.22, clearcoat: 1.0, accent: "#f97316", swatch: "linear-gradient(135deg,#ef4444,#5c0b0b)" },
-  { id: "brooklyn", label: "Brooklyn Grey", hex: "#858f9c", metalness: 0.45, roughness: 0.24, clearcoat: 1.0, accent: "#38bdf8", swatch: "linear-gradient(135deg,#e2e8f0,#475569)" },
-  { id: "factory", label: "M Motorsport White", hex: null, metalness: 0.35, roughness: 0.24, clearcoat: 1.0, accent: "#22d3ee", swatch: "linear-gradient(135deg,#ffffff 35%,#1d4ed8 65%,#dc2626 100%)" },
+  { id: "iom_green", label: "Isle of Man Green", hex: "#0c6e4e", metalness: 0.72, roughness: 0.20, clearcoat: 1.0, accent: "#14b8a6", swatch: "linear-gradient(135deg,#10b981,#06402f)" },
+  { id: "sapphire", label: "Black Sapphire", hex: "#11161f", metalness: 0.88, roughness: 0.16, clearcoat: 1.0, accent: "#38bdf8", swatch: "linear-gradient(135deg,#334155,#05070c)" },
+  { id: "portimao", label: "Frozen Portimao Blue", hex: "#104599", metalness: 0.68, roughness: 0.34, clearcoat: 0.42, accent: "#38bdf8", swatch: "linear-gradient(135deg,#38bdf8,#172554)" },
+  { id: "toronto", label: "Toronto Red", hex: "#a31919", metalness: 0.76, roughness: 0.20, clearcoat: 1.0, accent: "#f97316", swatch: "linear-gradient(135deg,#ef4444,#5c0b0b)" },
+  { id: "brooklyn", label: "Brooklyn Grey", hex: "#8d97a4", metalness: 0.46, roughness: 0.22, clearcoat: 1.0, accent: "#38bdf8", swatch: "linear-gradient(135deg,#e2e8f0,#475569)" },
+  { id: "factory", label: "M Motorsport White", hex: null, metalness: 0.32, roughness: 0.22, clearcoat: 1.0, accent: "#22d3ee", swatch: "linear-gradient(135deg,#ffffff 35%,#1d4ed8 65%,#dc2626 100%)" },
 ];
 
 export interface CarShowcaseHandle {
@@ -51,23 +51,74 @@ interface CarShowcase3DProps {
   plateBadge?: string;
 }
 
-function createContactShadowTexture(): THREE.CanvasTexture {
+function createSoftEllipseTexture(coreOpacity: number, midStop: number, midOpacity: number): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 256;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    const grad = ctx.createRadialGradient(256, 128, 30, 256, 128, 240);
-    grad.addColorStop(0.0, "rgba(0,0,0,0.95)");
-    grad.addColorStop(0.55, "rgba(0,0,0,0.68)");
-    grad.addColorStop(0.82, "rgba(0,0,0,0.22)");
+    ctx.save();
+    ctx.translate(256, 128);
+    ctx.scale(1.0, 0.5);
+    const grad = ctx.createRadialGradient(0, 0, 12, 0, 0, 240);
+    grad.addColorStop(0.0, `rgba(0,0,0,${coreOpacity})`);
+    grad.addColorStop(midStop, `rgba(0,0,0,${midOpacity})`);
+    grad.addColorStop(0.84, "rgba(0,0,0,0.16)");
     grad.addColorStop(1.0, "rgba(0,0,0,0.0)");
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 256);
+    ctx.beginPath();
+    ctx.arc(0, 0, 240, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.needsUpdate = true;
   return tex;
+}
+
+function computeTireFootprints(model: THREE.Object3D, targetSpace: THREE.Object3D): THREE.Vector3[] {
+  model.updateMatrixWorld(true);
+  targetSpace.updateMatrixWorld(true);
+  const invTarget = new THREE.Matrix4().copy(targetSpace.matrixWorld).invert();
+  const buckets = [
+    { sumX: 0, sumZ: 0, count: 0 }, // x<0, z<0
+    { sumX: 0, sumZ: 0, count: 0 }, // x<0, z>=0
+    { sumX: 0, sumZ: 0, count: 0 }, // x>=0, z<0
+    { sumX: 0, sumZ: 0, count: 0 }, // x>=0, z>=0
+  ];
+  const v = new THREE.Vector3();
+
+  model.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    const isTire = mats.some((m) => (m.name || "").toLowerCase().includes("m8rim001"));
+    if (!isTire) return;
+
+    const pos = obj.geometry.getAttribute("position");
+    if (!pos) return;
+    const matToTarget = new THREE.Matrix4().multiplyMatrices(invTarget, obj.matrixWorld);
+    const step = Math.max(1, Math.floor(pos.count / 1600));
+    for (let i = 0; i < pos.count; i += step) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(matToTarget);
+      if (v.y > 0.22) continue; // bottom contact patch region
+      const idx = (v.x >= 0 ? 2 : 0) + (v.z >= 0 ? 1 : 0);
+      buckets[idx].sumX += v.x;
+      buckets[idx].sumZ += v.z;
+      buckets[idx].count += 1;
+    }
+  });
+
+  const centers = buckets
+    .filter((b) => b.count > 0)
+    .map((b) => new THREE.Vector3(b.sumX / b.count, 0.006, b.sumZ / b.count));
+
+  if (centers.length === 4) return centers;
+  return [
+    new THREE.Vector3(-1.40, 0.006, -0.84),
+    new THREE.Vector3(-1.40, 0.006, 0.84),
+    new THREE.Vector3(1.40, 0.006, -0.84),
+    new THREE.Vector3(1.40, 0.006, 0.84),
+  ];
 }
 
 export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(function CarShowcase3D(
@@ -152,44 +203,50 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = showroomMode ? 1.06 : 1.02;
+    renderer.toneMappingExposure = showroomMode ? 1.16 : 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050914);
-    scene.fog = new THREE.Fog(0x050914, showroomMode ? 13 : 10, showroomMode ? 32 : 26);
+    scene.background = new THREE.Color(0x06090f);
+    scene.fog = new THREE.Fog(0x06090f, showroomMode ? 15 : 11, showroomMode ? 36 : 26);
 
     const studioEnv = createStudioEnvironment(renderer);
     scene.environment = studioEnv.texture;
-    scene.environmentIntensity = showroomMode ? 1.08 : 1.0;
+    scene.environmentIntensity = showroomMode ? 1.32 : 1.18;
 
-    // Position the BMW M4 slightly left of center in full-bleed showroom mode so the right Sign-in glass card breathes!
-    const stageShiftX = showroomMode ? -1.35 : 0;
+    // Position car left-of-center on full-bleed /login showroom so right Sign-In card never overlaps it
+    const stageShiftX = showroomMode ? -1.18 : 0;
     const defaultCamPos = showroomMode
-      ? new THREE.Vector3(1.15, 1.48, 9.25)
-      : new THREE.Vector3(compact ? 4.8 : 5.15, compact ? 1.28 : 1.35, compact ? 4.6 : 4.95);
+      ? new THREE.Vector3(0.95, 1.24, 7.95)
+      : new THREE.Vector3(compact ? 4.45 : 4.85, compact ? 1.18 : 1.26, compact ? 4.25 : 4.55);
     const defaultTarget = showroomMode
-      ? new THREE.Vector3(0.55, 0.78, 0)
-      : new THREE.Vector3(0, 0.52, 0);
+      ? new THREE.Vector3(0.45, 0.66, 0)
+      : new THREE.Vector3(0, 0.56, 0);
 
-    const camera = new THREE.PerspectiveCamera(showroomMode ? 35 : compact ? 31 : 28, width / height, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(showroomMode ? 34 : compact ? 30 : 28, width / height, 0.1, 100);
     camera.position.copy(defaultCamPos);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.055;
     controls.enablePan = false;
-    controls.minDistance = showroomMode ? 4.2 : 3.0;
-    controls.maxDistance = showroomMode ? 14.0 : 10.0;
-    controls.minPolarAngle = 0.22;
-    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.minDistance = showroomMode ? 3.8 : 2.9;
+    controls.maxDistance = showroomMode ? 13.5 : 9.5;
+    controls.minPolarAngle = 0.24;
+    controls.maxPolarAngle = Math.PI / 2 - 0.035;
     controls.target.copy(defaultTarget);
     controls.autoRotate = showroomMode ? false : stateRef.current.autoOrbit;
-    controls.autoRotateSpeed = 0.45;
+    controls.autoRotateSpeed = 0.4;
     controls.update();
+
+    let isDragging = false;
+    const handleStart = () => { isDragging = true; };
+    const handleEnd = () => { isDragging = false; };
+    controls.addEventListener("start", handleStart);
+    controls.addEventListener("end", handleEnd);
 
     cameraActionsRef.current = {
       zoomIn: () => {
@@ -209,97 +266,88 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
       },
     };
 
-    // Real-Time Planar Floor Mirror reflecting the BMW M4 & glowing turntable
-    const mirror = new Reflector(new THREE.CircleGeometry(22, 64), {
+    // Real-time planar mirror floor (dark wet slate automotive gallery)
+    const mirrorGeo = new THREE.CircleGeometry(24, 64);
+    const mirror = new Reflector(mirrorGeo, {
       clipBias: 0.004,
       textureWidth: Math.min(2048, Math.max(1024, Math.round(width * 1.5))),
       textureHeight: Math.min(2048, Math.max(1024, Math.round(height * 1.5))),
-      color: showroomMode ? 0x617594 : 0x555d6e,
+      color: 0x5c6878,
     });
     mirror.rotation.x = -Math.PI / 2;
     mirror.position.y = -0.002;
     scene.add(mirror);
 
-    // Translucent liquid-mercury ripple overlay sitting on top of the mirror
+    // Translucent brushed wet-concrete overlay + optional liquid ripples centered under the car
     const sheenUniforms = {
       uTime: { value: 0 },
       uSurge: { value: defaultSurge ? 1 : 0 },
       uAccent: { value: new THREE.Color(stateRef.current.paint.accent) },
     };
-    const liquidSheen = new THREE.Mesh(
-      new THREE.PlaneGeometry(42, 42),
-      new THREE.ShaderMaterial({
-        vertexShader: LIQUID_SHEEN_VERTEX,
-        fragmentShader: LIQUID_SHEEN_FRAGMENT,
-        uniforms: sheenUniforms,
-        transparent: true,
-        depthWrite: false,
-      })
-    );
+    const sheenGeo = new THREE.PlaneGeometry(42, 42);
+    const sheenMat = new THREE.ShaderMaterial({
+      vertexShader: LIQUID_SHEEN_VERTEX,
+      fragmentShader: LIQUID_SHEEN_FRAGMENT,
+      uniforms: sheenUniforms,
+      transparent: true,
+      depthWrite: false,
+    });
+    const liquidSheen = new THREE.Mesh(sheenGeo, sheenMat);
     liquidSheen.rotation.x = -Math.PI / 2;
-    liquidSheen.position.set(stageShiftX, 0.003, 0);
+    liquidSheen.position.set(stageShiftX, 0.002, 0);
     scene.add(liquidSheen);
 
-    // Stepped Glowing Cyan BMW M4 Turntable Podium + Showroom Architecture
-    const showroom = buildFuturisticShowroom(stateRef.current.paint.accent, showroomMode, maxAniso);
-    showroom.group.position.x = stageShiftX;
-    if (!showroomMode) {
-      // Compact subtle turntable ring only on dashboard & detail views
-      showroom.group.scale.set(0.88, 0.65, 0.88);
-    }
-    scene.add(showroom.group);
-    const carFloorY = showroomMode ? showroom.podiumTopY : showroom.podiumTopY * 0.65;
+    // Minimalist BMW Welt / Porsche Studio gallery architecture (seamless sweep + overhead softboxes)
+    const gallery = buildGalleryStudio(showroomMode);
+    gallery.group.position.x = stageShiftX;
+    scene.add(gallery.group);
 
-    // Soft grounded tire Contact AO shadow resting flush on the turntable deck
-    const shadowTex = createContactShadowTexture();
-    const contactShadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 2.55),
-      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.9, depthWrite: false })
-    );
-    contactShadow.rotation.x = -Math.PI / 2;
-    contactShadow.position.set(stageShiftX, carFloorY + 0.006, 0);
-    scene.add(contactShadow);
+    // Photographic studio lighting rig (calibrated neutral-warm key + cool fill + rim)
+    scene.add(new THREE.HemisphereLight(0xd8e4f2, 0x090d14, 0.68));
 
-    // Calibrated Studio Lighting Rig
-    scene.add(new THREE.HemisphereLight(0xdce8f8, 0x0a1020, 0.72));
-
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
-    keyLight.position.set(stageShiftX + 5, 9, 6);
+    const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.85);
+    keyLight.position.set(stageShiftX + 5.5, 9.5, 6.2);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.78);
-    fillLight.position.set(stageShiftX - 6, 5, -5);
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.85);
+    fillLight.position.set(stageShiftX - 6.5, 4.8, -5.0);
     scene.add(fillLight);
 
-    const accentRim = new THREE.DirectionalLight(new THREE.Color(stateRef.current.paint.accent), 0.95);
-    accentRim.position.set(stageShiftX - 5, 3, 6);
+    const accentRim = new THREE.DirectionalLight(0xcfe9f8, 0.82);
+    accentRim.position.set(stageShiftX - 5.2, 3.0, 5.8);
     scene.add(accentRim);
 
-    // Sleek translucent cyan laser diagnostic scan gate
-    const scanGroup = new THREE.Group();
-    const scanBarMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8 });
-    const postGeo = new THREE.BoxGeometry(0.016, 1.52, 0.016);
-    const lPost = new THREE.Mesh(postGeo, scanBarMat); lPost.position.set(0, 0.78, 1.15);
-    const rPost = new THREE.Mesh(postGeo, scanBarMat); rPost.position.set(0, 0.78, -1.15);
-    const tBar = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.016, 2.32), scanBarMat); tBar.position.set(0, 1.54, 0);
-    const scanVeil = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.28, 1.5),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.055, side: THREE.DoubleSide, depthWrite: false })
-    );
-    scanVeil.rotation.y = Math.PI / 2;
-    scanVeil.position.y = 0.78;
-    scanGroup.add(lPost, rPost, tBar, scanVeil);
-    scanGroup.position.set(stageShiftX, carFloorY, 0);
-    scanGroup.visible = defaultScan;
-    scene.add(scanGroup);
-
-    // Load Real BMW M4 Competition G82 GLB
+    // Car pivot sits directly at y = 0 on the wet dark concrete gallery floor
     const carPivot = new THREE.Group();
-    carPivot.position.set(stageShiftX, carFloorY, 0);
+    carPivot.position.set(stageShiftX, 0, 0);
     if (showroomMode) {
-      carPivot.rotation.y = -0.62; // Sleek dramatic hero profile facing left-front toward viewer!
+      carPivot.rotation.y = -0.56;
     }
     scene.add(carPivot);
+
+    // Feathered contact shadow textures (reused & disposed cleanly)
+    const bodyShadowTex = createSoftEllipseTexture(0.88, 0.56, 0.54);
+    const tireShadowTex = createSoftEllipseTexture(0.95, 0.45, 0.64);
+    const extraDisposables: (THREE.BufferGeometry | THREE.Material)[] = [mirrorGeo, sheenGeo, sheenMat];
+
+    // Subtle translucent diagnostic laser scan gate (toggled via Scan button)
+    const scanGroup = new THREE.Group();
+    const scanBarMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
+    const postGeo = new THREE.BoxGeometry(0.014, 1.50, 0.014);
+    const lPost = new THREE.Mesh(postGeo, scanBarMat); lPost.position.set(0, 0.75, 1.12);
+    const rPost = new THREE.Mesh(postGeo, scanBarMat); rPost.position.set(0, 0.75, -1.12);
+    const tBarGeo = new THREE.BoxGeometry(0.018, 0.014, 2.26);
+    const tBar = new THREE.Mesh(tBarGeo, scanBarMat); tBar.position.set(0, 1.50, 0);
+    const scanVeilGeo = new THREE.PlaneGeometry(2.22, 1.48);
+    const scanVeilMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false });
+    const scanVeil = new THREE.Mesh(scanVeilGeo, scanVeilMat);
+    scanVeil.rotation.y = Math.PI / 2;
+    scanVeil.position.y = 0.75;
+    scanGroup.add(lPost, rPost, tBar, scanVeil);
+    scanGroup.position.set(stageShiftX, 0, 0);
+    scanGroup.visible = defaultScan;
+    scene.add(scanGroup);
+    extraDisposables.push(scanBarMat, postGeo, tBarGeo, scanVeilGeo, scanVeilMat);
 
     const bodyMaterials: THREE.MeshPhysicalMaterial[] = [];
     const origBody = new Map<THREE.MeshPhysicalMaterial, { color: THREE.Color; map: THREE.Texture | null }>();
@@ -308,10 +356,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     const applyPaint = (p: BmwPaint) => {
       const accentCol = new THREE.Color(p.accent);
       sheenUniforms.uAccent.value.copy(accentCol);
-      accentRim.color.copy(accentCol);
-      showroom.haloMaterial.color.copy(accentCol);
-      showroom.podiumRingMaterials.forEach((m) => m.color.copy(accentCol));
-      showroom.pillarLightMaterials.forEach((m) => m.color.copy(accentCol));
+      accentRim.color.copy(p.id === "iom_green" ? new THREE.Color(0xcff3ec) : new THREE.Color(0xdbeafe));
 
       for (const mat of bodyMaterials) {
         if (p.hex === null) {
@@ -322,7 +367,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
             mat.metalness = p.metalness;
             mat.roughness = p.roughness;
             mat.clearcoat = p.clearcoat;
-            mat.clearcoatRoughness = 0.06;
+            mat.clearcoatRoughness = 0.05;
             mat.needsUpdate = true;
           }
         } else {
@@ -331,7 +376,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
           mat.metalness = p.metalness;
           mat.roughness = p.roughness;
           mat.clearcoat = p.clearcoat;
-          mat.clearcoatRoughness = p.id === "portimao" ? 0.28 : 0.055;
+          mat.clearcoatRoughness = p.id === "portimao" ? 0.26 : 0.04;
           mat.needsUpdate = true;
         }
       }
@@ -364,59 +409,203 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
             if (m.map) { m.map.anisotropy = maxAniso; m.map.minFilter = THREE.LinearMipmapLinearFilter; m.map.needsUpdate = true; }
             if (m.normalMap) { m.normalMap.anisotropy = maxAniso; }
             if (m.roughnessMap) { m.roughnessMap.anisotropy = maxAniso; }
+            if (m.emissiveMap) { m.emissiveMap.anisotropy = maxAniso; }
+
             const name = (m.name || "").toLowerCase();
 
+            // 1. Body shell paint panels (all 4 materials unified so full car switches paint cleanly)
             if (name.includes("body151") || name.includes("mesheszx1") || name.includes("white41") || name.includes("livery")) {
               const phys = new THREE.MeshPhysicalMaterial({
                 color: m.color.clone(),
                 map: m.map,
-                metalness: 0.78,
-                roughness: 0.22,
+                metalness: 0.72,
+                roughness: 0.20,
                 clearcoat: 1.0,
-                clearcoatRoughness: 0.055,
+                clearcoatRoughness: 0.04,
                 reflectivity: 1.0,
-                envMapIntensity: 1.15,
+                envMapIntensity: 1.45,
               });
               phys.name = m.name;
               origBody.set(phys, { color: m.color.clone(), map: m.map });
               bodyMaterials.push(phys);
               return phys;
             }
-            if (name.includes("window")) {
-              return new THREE.MeshPhysicalMaterial({
-                color: 0x05080f, metalness: 0.12, roughness: 0.04,
-                clearcoat: 1.0, clearcoatRoughness: 0.03,
-                transparent: true, opacity: 0.88, envMapIntensity: 1.35,
+
+            // 2. Outer headlight & taillight clear polycarbonate glass
+            if (name.includes("headlight51")) {
+              const glass = new THREE.MeshPhysicalMaterial({
+                color: 0x0a0e14,
+                metalness: 0.08,
+                roughness: 0.04,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.02,
+                transparent: true,
+                opacity: 0.24,
+                envMapIntensity: 1.6,
+                depthWrite: false,
               });
+              glass.name = m.name;
+              return glass;
             }
-            if (name.includes("m8rim") || name.includes("chrome")) {
-              m.metalness = 0.92; m.roughness = 0.22; m.envMapIntensity = 1.15; m.needsUpdate = true; return m;
+
+            // 3. Smoked automotive cabin windows
+            if (name.includes("window")) {
+              const win = new THREE.MeshPhysicalMaterial({
+                color: 0x05080f,
+                metalness: 0.14,
+                roughness: 0.03,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.02,
+                transparent: true,
+                opacity: 0.90,
+                envMapIntensity: 1.55,
+              });
+              win.name = m.name;
+              return win;
             }
+
+            // 4. Tires MUST be matched BEFORE forged rims (`m8rim001` vs `m8rim`) — matte vulcanized rubber!
+            if (name.includes("m8rim001")) {
+              m.color.set(0x454950);
+              m.metalness = 0.02;
+              m.roughness = 0.88;
+              m.envMapIntensity = 0.22;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 5. Forged M alloy rims & brake rotors
+            if (name.includes("m8rim")) {
+              m.color.set(0xbec6d2);
+              m.metalness = 0.90;
+              m.roughness = 0.22;
+              m.envMapIntensity = 1.25;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 6. Brushed aluminum trim (removes Sketchfab greenish tint on chrome51)
+            if (name.includes("chrome")) {
+              m.color.set(0xc2cad4);
+              m.metalness = 0.88;
+              m.roughness = 0.24;
+              m.envMapIntensity = 1.15;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 7. Anodized M Carbon Gold brake calipers
             if (name.includes("caliper")) {
-              m.color.set(0xd9a036); m.metalness = 0.68; m.roughness = 0.24; m.needsUpdate = true; return m;
+              m.color.set(0xc9972c);
+              m.metalness = 0.68;
+              m.roughness = 0.26;
+              m.envMapIntensity = 1.05;
+              m.needsUpdate = true;
+              return m;
             }
+
+            // 8. Front BMW G82 Angel-Eye DRL signatures
+            if (name === "meshesled111mtl") {
+              m.color.set(0xf5f9ff);
+              m.emissive = new THREE.Color(0xeef7ff);
+              m.emissiveIntensity = 2.0;
+              m.roughness = 0.12;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 9. Secondary LED trim / indicators (restrained, no blowout)
+            if (name === "meshesled11mtl") {
+              m.metalness = 0.2;
+              m.roughness = 0.24;
+              m.envMapIntensity = 0.8;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 10. Front headlight chrome projector housings
+            if (name.includes("light51")) {
+              m.metalness = 0.65;
+              m.roughness = 0.22;
+              m.envMapIntensity = 1.1;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 11. Rear OLED ruby taillights ONLY (never lower bumper diffuser `tail71`!)
+            if (name.includes("redlight")) {
+              m.color.set(0x990f0f);
+              m.emissive = new THREE.Color(0xc91a1a);
+              m.emissiveIntensity = 1.55;
+              m.roughness = 0.14;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 12. Rear lower exhaust/diffuser trim
+            if (name.includes("tail71")) {
+              m.color.set(0x1b1e24);
+              m.metalness = 0.55;
+              m.roughness = 0.36;
+              m.envMapIntensity = 0.7;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 13. Dry carbon / matte black kidney grille, splitter, mirror caps, pillars
             if (name.includes("black") || name.includes("pillar") || name.includes("piggrill") || name.includes("raidiator") || name.includes("ff41")) {
-              m.metalness = 0.28; m.roughness = 0.52; m.envMapIntensity = 0.55; m.needsUpdate = true; return m;
+              m.metalness = 0.24;
+              m.roughness = 0.54;
+              m.envMapIntensity = 0.55;
+              m.needsUpdate = true;
+              return m;
             }
+
+            // 14. Interior leather / alcantara / engine bay
             if (name.includes("interior") || name.includes("dash") || name.includes("engine")) {
-              m.metalness = 0.08; m.roughness = 0.78; m.envMapIntensity = 0.4; m.needsUpdate = true; return m;
+              m.metalness = 0.05;
+              m.roughness = 0.82;
+              m.envMapIntensity = 0.35;
+              m.needsUpdate = true;
+              return m;
             }
-            if (name === "meshesled11mtl" || name === "meshesled111mtl") {
-              m.emissive = new THREE.Color(0xeef6ff); m.emissiveIntensity = 0.85; m.roughness = 0.14; return m;
-            }
-            if (name.includes("redlight") || name.includes("tail")) {
-              m.emissive = new THREE.Color(0xdc2626); m.emissiveIntensity = 0.95; m.roughness = 0.14; return m;
-            }
-            m.roughness = Math.max(m.roughness, 0.35);
-            m.envMapIntensity = 0.7;
+
+            m.roughness = Math.max(m.roughness, 0.32);
+            m.envMapIntensity = 0.72;
             return m;
           });
           obj.material = Array.isArray(obj.material) ? upgraded : upgraded[0];
         });
 
+        // Seat wheels flush at exact y = 0
         const fittedBox = new THREE.Box3().setFromObject(model);
         model.position.y -= fittedBox.min.y;
         carPivot.add(model);
+
+        // Attach grounded chassis underbody AO shadow + 4 exact per-tire contact patches directly to carPivot!
+        const fittedSize = new THREE.Vector3();
+        fittedBox.getSize(fittedSize);
+        const isXLong = fittedSize.x >= fittedSize.z;
+
+        const bodyAoGeo = new THREE.PlaneGeometry(isXLong ? 5.15 : 2.38, isXLong ? 2.38 : 5.15);
+        const bodyAoMat = new THREE.MeshBasicMaterial({ map: bodyShadowTex, transparent: true, opacity: 0.86, depthWrite: false });
+        const bodyAo = new THREE.Mesh(bodyAoGeo, bodyAoMat);
+        bodyAo.rotation.x = -Math.PI / 2;
+        bodyAo.position.y = 0.004;
+        carPivot.add(bodyAo);
+        extraDisposables.push(bodyAoGeo, bodyAoMat);
+
+        const tirePoints = computeTireFootprints(model, carPivot);
+        const tireAoGeo = new THREE.PlaneGeometry(isXLong ? 0.96 : 0.58, isXLong ? 0.58 : 0.96);
+        const tireAoMat = new THREE.MeshBasicMaterial({ map: tireShadowTex, transparent: true, opacity: 0.94, depthWrite: false });
+        extraDisposables.push(tireAoGeo, tireAoMat);
+        for (const pt of tirePoints) {
+          const patch = new THREE.Mesh(tireAoGeo, tireAoMat);
+          patch.rotation.x = -Math.PI / 2;
+          patch.position.copy(pt);
+          carPivot.add(patch);
+        }
+
         applyPaint(stateRef.current.paint);
         setLoadProgress(100);
         setModelReady(true);
@@ -452,19 +641,14 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
       sheenUniforms.uTime.value = elapsed;
       sheenUniforms.uSurge.value = surgeSmooth;
 
-      // Subtle living pulse on turntable cyan neon rings
-      const ringPulse = 0.85 + Math.sin(elapsed * (2.2 + surgeSmooth * 2.5)) * 0.15;
-      showroom.podiumRingMaterials[0].opacity = Math.min(1, ringPulse);
-
       if (showroomMode) {
-        // Rotate the BMW M4 turntable smoothly while keeping camera rock-steady behind Sign-In card!
-        if (isOrbit) {
-          carPivot.rotation.y += (isSurge ? 0.36 : 0.14) * dt;
+        if (isOrbit && !isDragging) {
+          carPivot.rotation.y += (isSurge ? 0.28 : 0.11) * dt;
         }
         controls.autoRotate = false;
       } else {
-        controls.autoRotate = isOrbit;
-        controls.autoRotateSpeed = isSurge ? 1.25 : 0.45;
+        controls.autoRotate = isOrbit && !isDragging;
+        controls.autoRotateSpeed = isSurge ? 1.15 : 0.4;
       }
 
       scanGroup.visible = isScan;
@@ -481,10 +665,14 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
       isDisposed = true;
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
+      controls.removeEventListener("start", handleStart);
+      controls.removeEventListener("end", handleEnd);
       controls.dispose();
-      showroom.dispose();
+      gallery.dispose();
       studioEnv.dispose();
-      shadowTex.dispose();
+      bodyShadowTex.dispose();
+      tireShadowTex.dispose();
+      extraDisposables.forEach((d) => d.dispose());
       renderer.dispose();
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
     };
@@ -493,7 +681,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
   return (
     <div
       className={cn(
-        "overflow-hidden select-none cursor-grab active:cursor-grabbing bg-[#050914]",
+        "overflow-hidden select-none cursor-grab active:cursor-grabbing bg-[#06090f]",
         !className?.includes("absolute") && !className?.includes("fixed") && "relative",
         className
       )}
@@ -501,17 +689,17 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
       <div ref={containerRef} className="absolute inset-0 w-full h-full" />
 
       {!modelReady && !loadError && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#050914]/90 backdrop-blur-md">
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#06090f]/90 backdrop-blur-md">
           <p className="font-[var(--font-display)] text-sm font-semibold tracking-wider uppercase text-white">
-            Loading BMW M4 Showroom
+            Loading BMW M4 Studio
           </p>
-          <div className="mt-3 h-1.5 w-48 overflow-hidden rounded-full bg-white/10">
+          <div className="mt-3 h-1 w-44 overflow-hidden rounded-full bg-white/10">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-blue-500 transition-all duration-200"
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 transition-all duration-200"
               style={{ width: `${Math.max(8, loadProgress)}%` }}
             />
           </div>
-          <p className="mt-2 font-mono text-[11px] text-cyan-300 tabular-nums">{loadProgress}%</p>
+          <p className="mt-2 font-mono text-[11px] text-slate-300 tabular-nums">{loadProgress}%</p>
         </div>
       )}
 
@@ -524,26 +712,26 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
       {showHud && (
         <div className="pointer-events-none absolute top-3.5 left-3.5 right-3.5 z-10 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="rounded-full border border-white/15 bg-[#06080d]/70 backdrop-blur-xl px-3.5 py-1.5 flex items-center gap-2 shadow-lg">
-              <span className="font-[var(--font-display)] text-xs font-bold tracking-wide text-white">BMW M4</span>
-              <span className="h-3 w-px bg-white/20" />
-              <span className="font-mono text-[10px] uppercase tracking-wider text-cyan-300">Competition · G82</span>
+            <div className="rounded-full border border-white/12 bg-[#070a10]/72 backdrop-blur-xl px-3.5 py-1.5 flex items-center gap-2 shadow-lg">
+              <span className="font-[var(--font-display)] text-xs font-semibold tracking-wide text-white">BMW M4</span>
+              <span className="h-3 w-px bg-white/18" />
+              <span className="font-mono text-[10px] uppercase tracking-wider text-slate-300">Competition · G82</span>
             </div>
             {plateBadge && (
-              <span className="rounded-full border border-white/15 bg-[#06080d]/70 backdrop-blur-xl px-3 py-1.5 font-mono text-[10px] font-semibold text-slate-200">
+              <span className="rounded-full border border-white/12 bg-[#070a10]/72 backdrop-blur-xl px-3 py-1.5 font-mono text-[10px] font-semibold text-slate-200">
                 {plateBadge}
               </span>
             )}
           </div>
-          <div className="rounded-full border border-white/15 bg-[#06080d]/70 backdrop-blur-xl px-3 py-1.5 inline-flex items-center gap-1.5 text-[10px] font-medium text-emerald-300">
-            <span className="live-dot" /> STUDIO 3D · DRAG &amp; ZOOM
+          <div className="rounded-full border border-white/12 bg-[#070a10]/72 backdrop-blur-xl px-3 py-1.5 inline-flex items-center gap-1.5 text-[10px] font-medium text-emerald-300">
+            <span className="live-dot" /> STUDIO 3D
           </div>
         </div>
       )}
 
       {showControls && (
         <div className="absolute bottom-3.5 left-3.5 right-3.5 z-10 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-[#06080d]/72 backdrop-blur-2xl px-2 py-1.5 shadow-xl">
+          <div className="flex items-center gap-1.5 rounded-full border border-white/12 bg-[#070a10]/75 backdrop-blur-2xl px-2 py-1.5 shadow-xl">
             {BMW_PAINTS.map((p) => (
               <button
                 key={p.id}
@@ -552,7 +740,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
                 onClick={(e) => { e.stopPropagation(); setPaint(p); }}
                 className={cn(
                   "h-5 w-5 rounded-full border transition-all duration-200 cursor-pointer",
-                  paint.id === p.id ? "border-white scale-120 ring-2 ring-cyan-400/50" : "border-white/30 hover:scale-110"
+                  paint.id === p.id ? "border-white scale-115 ring-2 ring-white/35" : "border-white/25 hover:scale-110"
                 )}
                 style={{ background: p.swatch }}
               />
@@ -568,10 +756,10 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
               onClick={(e) => { e.stopPropagation(); setAutoOrbit((v) => !v); }}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-2xl transition-all cursor-pointer",
-                autoOrbit ? "border-white/30 bg-white/15 text-white" : "border-white/15 bg-[#06080d]/65 text-slate-300 hover:border-white/30"
+                autoOrbit ? "border-white/28 bg-white/14 text-white" : "border-white/12 bg-[#070a10]/68 text-slate-300 hover:border-white/25"
               )}
             >
-              <RotateCw className={cn("h-3.5 w-3.5", autoOrbit && "animate-spin")} style={{ animationDuration: "10s" }} />
+              <RotateCw className={cn("h-3.5 w-3.5", autoOrbit && "animate-spin")} style={{ animationDuration: "12s" }} />
               Orbit
             </button>
             <button
@@ -579,7 +767,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
               onClick={(e) => { e.stopPropagation(); setScanActive((v) => !v); }}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-2xl transition-all cursor-pointer",
-                scanActive ? "border-sky-400/60 bg-sky-500/25 text-sky-100" : "border-white/15 bg-[#06080d]/65 text-slate-300 hover:border-white/30"
+                scanActive ? "border-sky-400/50 bg-sky-500/20 text-sky-100" : "border-white/12 bg-[#070a10]/68 text-slate-300 hover:border-white/25"
               )}
             >
               <ScanLine className="h-3.5 w-3.5" /> Scan
@@ -588,8 +776,8 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
               type="button"
               onClick={(e) => { e.stopPropagation(); setSurge((v) => !v); }}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold backdrop-blur-2xl transition-all cursor-pointer",
-                surge ? "border-cyan-300/70 bg-gradient-to-r from-emerald-500/35 to-cyan-500/35 text-white" : "border-white/15 bg-[#06080d]/65 text-slate-300 hover:border-white/30"
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-2xl transition-all cursor-pointer",
+                surge ? "border-emerald-300/50 bg-emerald-500/20 text-emerald-100" : "border-white/12 bg-[#070a10]/68 text-slate-300 hover:border-white/25"
               )}
             >
               <Waves className="h-3.5 w-3.5" /> {surge ? "Ripples ON" : "Ripples"}
