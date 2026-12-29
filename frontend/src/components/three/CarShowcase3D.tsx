@@ -84,7 +84,7 @@ export function CarShowcase3D({
 
     const camera = new THREE.PerspectiveCamera(compact ? 36 : 34, width / height, 0.1, 100);
     camera.position.set(5.2, 2.0, 4.4);
-    camera.lookAt(0, 0.68, 0);
+    camera.lookAt(0, compact ? 0.62 : 0.42, 0);
 
     // Surgical HDR Bloom (gentle, zero whiteout!)
     const composer = new EffectComposer(renderer);
@@ -318,14 +318,14 @@ export function CarShowcase3D({
         targetYaw += Math.sin(elapsed * 0.25) * 0.00045;
       }
       orbitYaw = THREE.MathUtils.lerp(orbitYaw, targetYaw + pointerX * 0.16, 0.045);
-      const radius = compact ? 6.1 : 6.4;
+      const radius = compact ? 6.4 : 8.2;
       const elevation = (compact ? 1.9 : 2.05) + pointerY * -0.32;
       camera.position.set(
         Math.sin(orbitYaw) * radius + 0.25,
         THREE.MathUtils.clamp(elevation, 1.1, 3.4),
         Math.cos(orbitYaw) * radius
       );
-      camera.lookAt(0, 0.68, 0);
+      camera.lookAt(0, compact ? 0.62 : 0.42, 0);
 
       composer.render();
     };

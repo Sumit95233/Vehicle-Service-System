@@ -83,7 +83,7 @@ export function LoginPage() {
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="relative z-10 flex items-center justify-between pt-12"
+          className="relative z-10 flex items-center justify-between pt-11"
         >
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff9457] to-[#c94f1c] text-white shadow-[0_0_28px_rgba(236,125,71,0.45)]">
@@ -104,10 +104,10 @@ export function LoginPage() {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.12 }}
-          className="relative z-10 space-y-4 pb-14 pointer-events-none"
+          className="relative z-10 space-y-3 pb-11 pointer-events-none"
         >
           <div className="max-w-lg">
-            <h1 className="font-[var(--font-display)] text-4xl font-bold leading-[1.08] tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.8)]">
+            <h1 className="font-[var(--font-display)] text-3xl font-bold leading-[1.1] tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
               Next-gen vehicle ops in real-time 3D.
             </h1>
             <p className="mt-2 text-sm text-slate-300 drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">

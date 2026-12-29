@@ -170,8 +170,9 @@ export function buildSportsCar(initialPalette: CarPalette = CAR_PALETTES[0]): Bu
 
   const hullGeo = new THREE.ExtrudeGeometry(hullShape, {
     depth: 1.56,
+    curveSegments: 32,
     bevelEnabled: true,
-    bevelSegments: 5,
+    bevelSegments: 8,
     steps: 1,
     bevelSize: 0.14,
     bevelThickness: 0.14,
