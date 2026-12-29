@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   LayoutDashboard, ClipboardList, Car, Users, Package, Wrench, Receipt,
-  CalendarClock, BarChart3, Sun, Moon, LogOut, Menu, X, Search, Droplets, Database,
+  CalendarClock, BarChart3, Sun, Moon, LogOut, Menu, X, Search, Gauge, Database,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
@@ -60,11 +60,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center gap-3 border-b border-[var(--border-color)] px-5">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-emerald-500 text-white shadow-[0_0_22px_rgba(34,211,238,0.4)]">
-          <Droplets className="h-5 w-5" />
+          <Gauge className="h-5 w-5" strokeWidth={2.2} />
         </div>
         <div className="leading-tight min-w-0">
           <p className="font-[var(--font-display)] text-base font-bold tracking-tight text-[var(--text-primary)] truncate">AutoPulse</p>
-          <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)] truncate">Fluid Service OS</p>
+          <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)] truncate">Vehicle Service System</p>
         </div>
       </div>
 

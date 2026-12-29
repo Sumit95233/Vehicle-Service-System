@@ -68,7 +68,7 @@ export function DashboardPage() {
               Welcome back, {user?.full_name.split(" ")[0]}
             </h1>
             <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-              Interactive 3D diagnostic bay synced with your five isolated databases — drag to orbit, trigger diagnostic Scan, or toggle Fluid Ripples.
+              Manage jobs, bays, parts inventory, and billing across five isolated databases. Drag the vehicle to orbit, switch paint, or run a diagnostic scan.
             </p>
           </div>
           {canManage && (

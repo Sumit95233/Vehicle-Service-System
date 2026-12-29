@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Printer, Droplets } from "lucide-react";
+import { ArrowLeft, Printer, Gauge } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDate, formatINRPrecise, humanizeStatus } from "../lib/format";
 import { Button } from "../components/ui/FormControls";
@@ -33,7 +33,7 @@ export function PrintableInvoicePage() {
         <div className="flex flex-wrap justify-between gap-6 border-b border-[var(--border-color)] pb-6">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-[var(--accent)]">
-              <Droplets className="h-6 w-6" />
+              <Gauge className="h-6 w-6" />
               <span className="font-[var(--font-display)] text-xl font-bold text-[var(--text-primary)]">{payload.company_name}</span>
             </div>
             <p className="text-xs text-[var(--text-muted)] max-w-sm">{payload.company_address}</p>
