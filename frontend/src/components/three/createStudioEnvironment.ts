@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 /**
  * Generates a realistic dark automotive photography studio HDR environment
- * modeled after BMW Welt / Porsche Studio softbox rigs: broad diffused overhead
- * light banks + low horizon rim strips + dark negative-fill walls for deep metallic contrast.
+ * modeled after BMW Welt / Porsche Studio softbox rigs: wide silky overhead
+ * light banks + subtle horizon strips + dark negative-fill walls for deep metallic flake contrast.
  */
 export function createStudioEnvironment(renderer: THREE.WebGLRenderer): {
   texture: THREE.Texture;
@@ -13,11 +13,11 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer): {
   pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x04060a);
+  envScene.background = new THREE.Color(0x05080d);
 
   const cyclorama = new THREE.Mesh(
     new THREE.SphereGeometry(32, 32, 20),
-    new THREE.MeshBasicMaterial({ color: 0x060910, side: THREE.BackSide })
+    new THREE.MeshBasicMaterial({ color: 0x090e15, side: THREE.BackSide })
   );
   envScene.add(cyclorama);
 
@@ -39,24 +39,24 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer): {
     envScene.add(mesh);
   };
 
-  // Main giant diffused overhead studio canopy bank (smooth unbroken specular ribbon on hood/roof!)
-  addSoftbox(18, 2.6, [0, 8.8, 0], [Math.PI / 2, 0, 0], 0xffffff, 4.2);
-  addSoftbox(16, 1.1, [0, 7.2, 4.8], [Math.PI / 2 + 0.35, 0, 0], 0xf1f6ff, 3.0);
-  addSoftbox(16, 1.1, [0, 7.2, -4.8], [Math.PI / 2 - 0.35, 0, 0], 0xfaf5ef, 2.8);
+  // Broad silky diffused overhead studio canopy (unbroken liquid reflection ribbon across hood & roof)
+  addSoftbox(20, 3.8, [0, 8.8, 0], [Math.PI / 2, 0, 0], 0xffffff, 3.3);
+  addSoftbox(18, 1.5, [0, 7.2, 5.2], [Math.PI / 2 + 0.35, 0, 0], 0xeef5ff, 2.5);
+  addSoftbox(18, 1.5, [0, 7.2, -5.2], [Math.PI / 2 - 0.35, 0, 0], 0xfbf4ec, 2.3);
 
-  // Low horizon strip reflections tracing the M4 side shoulder line & flared rear haunches
-  addSoftbox(22, 0.72, [0, 1.65, 11.5], [0, Math.PI, 0], 0xe2f2ff, 2.6);
-  addSoftbox(22, 0.72, [0, 1.65, -11.5], [0, 0, 0], 0xfef3e6, 2.1);
+  // Subtle low horizon light ribbons sculpting the M4 shoulder crease & flared rear arches
+  addSoftbox(24, 0.85, [0, 1.75, 11.5], [0, Math.PI, 0], 0xdff0ff, 2.2);
+  addSoftbox(24, 0.85, [0, 1.75, -11.5], [0, 0, 0], 0xfdf1e2, 1.85);
 
-  // Warm key softbox facing the aggressive G82 kidney grille & headlamps
-  addSoftbox(8.5, 2.8, [10.5, 2.4, 5.5], [0, -Math.PI * 0.65, 0], 0xfff8f0, 2.4);
-  // Subtle cool rear kicker outlining the carbon spoiler & tail lights
-  addSoftbox(7.0, 1.8, [-11.0, 2.6, -4.0], [0, Math.PI * 0.4, 0], 0xbae6fd, 1.8);
+  // Warm key softbox illuminating the G82 kidney grille & front fenders
+  addSoftbox(9.5, 3.2, [10.5, 2.5, 5.8], [0, -Math.PI * 0.65, 0], 0xfff7ee, 2.2);
+  // Subtle cool rear kicker separating the carbon wing & taillights
+  addSoftbox(7.5, 2.0, [-11.0, 2.6, -4.2], [0, Math.PI * 0.4, 0], 0xbfe7fb, 1.65);
 
-  // Dark neutral floor bounce so lower sills retain sculpted shadow depth
-  addSoftbox(32, 32, [0, -0.6, 0], [-Math.PI / 2, 0, 0], 0x0b0f17, 1.0);
+  // Subtle slate floor bounce so lower sills retain crisp metallic shape
+  addSoftbox(34, 34, [0, -0.6, 0], [-Math.PI / 2, 0, 0], 0x101620, 1.0);
 
-  const rt = pmrem.fromScene(envScene, 0.025);
+  const rt = pmrem.fromScene(envScene, 0.032);
   pmrem.dispose();
 
   return {
