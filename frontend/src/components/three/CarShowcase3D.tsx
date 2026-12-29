@@ -164,7 +164,7 @@ export function CarShowcase3D({
         );
         strip.position.set(0, 1.0, zSide * -0.065);
         pylon.add(strip);
-        pylon.position.set(-20 + i * 6, 0, zSide * 4.5);
+        pylon.position.set(-20 + i * 6, 0, zSide * 6.2);
         scene.add(pylon);
         pylons.push(pylon);
       }
