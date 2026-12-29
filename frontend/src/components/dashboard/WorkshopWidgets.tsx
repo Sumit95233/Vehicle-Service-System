@@ -21,11 +21,11 @@ export function BayStatusWidget({ bays }: { bays: ServiceBay[] }) {
         </div>
         <Link to="/services" className="text-xs text-[var(--accent)] hover:underline inline-flex items-center gap-1">Manage <ArrowRight className="h-3 w-3" /></Link>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {bays.map((bay) => (
           <div key={bay.id} className={`rounded-xl border border-[var(--border-color)] border-l-[3px] ${BAY_BAR[bay.status] || "border-l-slate-500"} bg-[var(--bg-elevated)]/90 p-3.5 hover:border-[var(--border-strong)] transition-all`}>
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-bold tracking-wider text-[var(--text-primary)]">{bay.code}</span>
+              <span className="font-mono text-[11px] font-bold tracking-wider text-[var(--text-primary)] whitespace-nowrap">{bay.code}</span>
               <StatusPill status={bay.status} />
             </div>
             <p className="mt-2 text-sm font-semibold text-[var(--text-primary)] truncate">{bay.name}</p>

@@ -74,9 +74,9 @@ export function DashboardPage() {
         <StatCard label="Total Revenue" value={formatINR(summary.total_revenue)} subtext={`Avg ${formatINR(summary.avg_ticket_value)}`} icon={<IndianRupee className="h-5 w-5" />} tone="success" />
         <StatCard label="Active Orders" value={summary.active_work_orders} subtext={`${summary.completed_this_month} completed`} icon={<ClipboardList className="h-5 w-5" />} tone="copper" />
         <StatCard label="Fleet Vehicles" value={summary.total_vehicles} subtext={`${summary.total_customers} owners`} icon={<Car className="h-5 w-5" />} />
-        <StatCard label="Available Bays" value={`${summary.available_bays}/${summary.total_bays}`} subtext="Ready for intake" icon={<Warehouse className="h-5 w-5" />} />
+        <StatCard label="Available Bays" value={`${summary.available_bays}/${summary.total_bays}`} subtext="Ready now" icon={<Warehouse className="h-5 w-5" />} />
         <StatCard label="Low Stock" value={summary.low_stock_parts} subtext="Reorder alerts" icon={<AlertTriangle className="h-5 w-5" />} tone={summary.low_stock_parts > 0 ? "warning" : "success"} />
-        <StatCard label="Due Reminders" value={summary.overdue_reminders} subtext="Maintenance queue" icon={<BellRing className="h-5 w-5" />} tone={summary.overdue_reminders > 0 ? "danger" : "success"} />
+        <StatCard label="Due Reminders" value={summary.overdue_reminders} subtext="Alerts queue" icon={<BellRing className="h-5 w-5" />} tone={summary.overdue_reminders > 0 ? "danger" : "success"} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
