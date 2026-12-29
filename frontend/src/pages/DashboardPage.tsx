@@ -135,8 +135,8 @@ export function DashboardPage() {
                 <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#8b9bb4" }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: "#8b9bb4" }} axisLine={false} tickLine={false} tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} />
                 <Tooltip contentStyle={{ background: "#0e141f", border: "1px solid rgba(148,163,184,0.22)", borderRadius: 12, fontSize: 12 }} formatter={(v: number) => formatINR(v)} />
-                <Area type="monotone" dataKey="revenue" name="Billed" stroke="#22d3ee" strokeWidth={2.5} fill="url(#revGrad)" />
-                <Area type="monotone" dataKey="collected" name="Collected" stroke="#10b981" strokeWidth={2.5} fill="url(#colGrad)" />
+                <Area type="monotone" dataKey="revenue" name="Billed" stroke="#22d3ee" strokeWidth={2.5} fill="url(#revGrad)" isAnimationActive={false} />
+                <Area type="monotone" dataKey="collected" name="Collected" stroke="#10b981" strokeWidth={2.5} fill="url(#colGrad)" isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
