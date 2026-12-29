@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "AutoPulse Vehicle Service System"
-    app_version: str = "1.0.0"
+    app_version: str = "2.0.0"
     environment: str = "development"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
@@ -25,7 +25,13 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 720
 
-    database_url: str = "sqlite:///./data/autopulse.db"
+    # Dedicated domain-isolated databases for smooth concurrent operations
+    identity_database_url: str = "sqlite:///./data/identity.db"
+    fleet_database_url: str = "sqlite:///./data/fleet.db"
+    workshop_database_url: str = "sqlite:///./data/workshop.db"
+    billing_database_url: str = "sqlite:///./data/billing.db"
+    telemetry_database_url: str = "sqlite:///./data/telemetry.db"
+
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
 
     default_gst_rate: float = 18.0
@@ -42,12 +48,22 @@ class Settings(BaseSettings):
         origins = [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
         return origins or ["http://localhost:5173"]
 
-    def ensure_sqlite_dir(self) -> None:
-        if self.database_url.startswith("sqlite:///"):
-            raw_path = self.database_url.replace("sqlite:///", "", 1)
-            if raw_path != ":memory:":
-                db_path = Path(raw_path)
-                db_path.parent.mkdir(parents=True, exist_ok=True)
+    @property
+    def database_urls(self) -> dict[str, str]:
+        return {
+            "identity": self.identity_database_url,
+            "fleet": self.fleet_database_url,
+            "workshop": self.workshop_database_url,
+            "billing": self.billing_database_url,
+            "telemetry": self.telemetry_database_url,
+        }
+
+    def ensure_sqlite_dirs(self) -> None:
+        for url in self.database_urls.values():
+            if url.startswith("sqlite:///"):
+                raw_path = url.replace("sqlite:///", "", 1)
+                if raw_path != ":memory:":
+                    Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
 
 
 @lru_cache
