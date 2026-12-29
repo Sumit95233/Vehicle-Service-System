@@ -148,7 +148,8 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
 
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 420;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = showroomMode ? 1.06 : 1.02;
@@ -168,10 +169,10 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     // Position the BMW M4 slightly left of center in full-bleed showroom mode so the right Sign-in glass card breathes!
     const stageShiftX = showroomMode ? -1.35 : 0;
     const defaultCamPos = showroomMode
-      ? new THREE.Vector3(0.95, 1.62, 10.4)
+      ? new THREE.Vector3(1.15, 1.48, 9.25)
       : new THREE.Vector3(compact ? 4.8 : 5.15, compact ? 1.28 : 1.35, compact ? 4.6 : 4.95);
     const defaultTarget = showroomMode
-      ? new THREE.Vector3(0.72, 0.76, 0)
+      ? new THREE.Vector3(0.55, 0.78, 0)
       : new THREE.Vector3(0, 0.52, 0);
 
     const camera = new THREE.PerspectiveCamera(showroomMode ? 35 : compact ? 31 : 28, width / height, 0.1, 100);
@@ -211,9 +212,9 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     // Real-Time Planar Floor Mirror reflecting the BMW M4 & glowing turntable
     const mirror = new Reflector(new THREE.CircleGeometry(22, 64), {
       clipBias: 0.004,
-      textureWidth: Math.min(1024, Math.max(512, width)),
-      textureHeight: Math.min(1024, Math.max(512, height)),
-      color: showroomMode ? 0x4b5d78 : 0x555d6e,
+      textureWidth: Math.min(2048, Math.max(1024, Math.round(width * 1.5))),
+      textureHeight: Math.min(2048, Math.max(1024, Math.round(height * 1.5))),
+      color: showroomMode ? 0x617594 : 0x555d6e,
     });
     mirror.rotation.x = -Math.PI / 2;
     mirror.position.y = -0.002;
@@ -240,7 +241,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     scene.add(liquidSheen);
 
     // Stepped Glowing Cyan BMW M4 Turntable Podium + Showroom Architecture
-    const showroom = buildFuturisticShowroom(stateRef.current.paint.accent, showroomMode);
+    const showroom = buildFuturisticShowroom(stateRef.current.paint.accent, showroomMode, maxAniso);
     showroom.group.position.x = stageShiftX;
     if (!showroomMode) {
       // Compact subtle turntable ring only on dashboard & detail views
@@ -296,7 +297,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     const carPivot = new THREE.Group();
     carPivot.position.set(stageShiftX, carFloorY, 0);
     if (showroomMode) {
-      carPivot.rotation.y = -0.52; // Sleek dramatic hero profile facing left-front toward viewer!
+      carPivot.rotation.y = -0.62; // Sleek dramatic hero profile facing left-front toward viewer!
     }
     scene.add(carPivot);
 
@@ -360,6 +361,9 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           const upgraded = mats.map((m) => {
             if (!(m instanceof THREE.MeshStandardMaterial)) return m;
+            if (m.map) { m.map.anisotropy = maxAniso; m.map.minFilter = THREE.LinearMipmapLinearFilter; m.map.needsUpdate = true; }
+            if (m.normalMap) { m.normalMap.anisotropy = maxAniso; }
+            if (m.roughnessMap) { m.roughnessMap.anisotropy = maxAniso; }
             const name = (m.name || "").toLowerCase();
 
             if (name.includes("body151") || name.includes("mesheszx1") || name.includes("white41") || name.includes("livery")) {
