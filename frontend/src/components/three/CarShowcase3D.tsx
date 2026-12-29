@@ -69,7 +69,7 @@ export function CarShowcase3D({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.98;
+    renderer.toneMappingExposure = 0.92;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -80,7 +80,7 @@ export function CarShowcase3D({
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.65;
+    scene.environmentIntensity = 0.48;
 
     const camera = new THREE.PerspectiveCamera(compact ? 36 : 34, width / height, 0.1, 100);
     camera.position.set(5.2, 2.0, 4.4);
@@ -94,7 +94,7 @@ export function CarShowcase3D({
 
     // Crisp Automotive Studio Softbox Lighting
     scene.add(new THREE.HemisphereLight(0xc2d8f2, 0x16141a, 0.85));
-    const keyLight = new THREE.DirectionalLight(0xfff5ea, 2.4);
+    const keyLight = new THREE.DirectionalLight(0xfff5ea, 1.85);
     keyLight.position.set(7, 10, 6);
     scene.add(keyLight);
 
@@ -102,7 +102,7 @@ export function CarShowcase3D({
     topStrip.position.set(0, 12, 0);
     scene.add(topStrip);
 
-    const rimLightCopper = new THREE.DirectionalLight(0xff8244, 1.6);
+    const rimLightCopper = new THREE.DirectionalLight(0xff8244, 1.05);
     rimLightCopper.position.set(-7, 4, -5);
     scene.add(rimLightCopper);
 
@@ -110,18 +110,18 @@ export function CarShowcase3D({
     rimLightCyan.position.set(5, 3, -7);
     scene.add(rimLightCyan);
 
-    const headPool = new THREE.PointLight(0xd9f2ff, 2.2, 9);
+    const headPool = new THREE.PointLight(0xd9f2ff, 0.9, 8);
     headPool.position.set(4.1, 0.75, 0);
     scene.add(headPool);
 
-    const tailPool = new THREE.PointLight(0xff3b1f, 1.5, 6);
+    const tailPool = new THREE.PointLight(0xff3b1f, 0.9, 6);
     tailPool.position.set(-3.4, 0.75, 0);
     scene.add(tailPool);
 
     // Glossy Dark Showroom Highway
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(80, 48),
-      new THREE.MeshStandardMaterial({ color: 0x090d16, metalness: 0.62, roughness: 0.26 })
+      new THREE.MeshStandardMaterial({ color: 0x080b13, metalness: 0.25, roughness: 0.62 })
     );
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
@@ -305,7 +305,7 @@ export function CarShowcase3D({
       car.bodyGroup.rotation.z = THREE.MathUtils.lerp(car.bodyGroup.rotation.z, isBoost ? 0.014 : 0.0, 0.08);
       car.bodyGroup.rotation.x = Math.sin(elapsed * 2.2) * 0.006;
 
-      car.underglowMaterial.opacity = (isBoost ? 0.3 : 0.16) + Math.sin(elapsed * 5) * 0.03;
+      car.underglowMaterial.opacity = (isBoost ? 0.58 : 0.36) + Math.sin(elapsed * 5) * 0.04;
       car.headlightBeamMaterials.forEach((m) => { m.opacity = isBoost ? 0.085 : 0.048; });
       bloomPass.strength = THREE.MathUtils.lerp(bloomPass.strength, isBoost ? 0.34 : 0.2, 0.06);
 
@@ -354,7 +354,7 @@ export function CarShowcase3D({
   }
 
   return (
-    <div className={cn("relative overflow-hidden select-none cursor-grab active:cursor-grabbing", className)}>
+    <div className={cn("overflow-hidden select-none cursor-grab active:cursor-grabbing", !className?.includes("absolute") && "relative", className)}>
       <div ref={containerRef} className="absolute inset-0 w-full h-full" />
 
       <div className="pointer-events-none absolute top-3.5 left-3.5 right-3.5 flex items-start justify-between gap-2 z-10">
