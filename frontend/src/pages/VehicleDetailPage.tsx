@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { ArrowLeft, Gauge, Fuel, ClipboardList } from "lucide-react";
@@ -7,9 +7,14 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { formatDate, formatINR, formatNumber, humanizeStatus } from "../lib/format";
 import { Card, PageHeader, StatCard, StatusPill } from "../components/ui/Display";
+import { LicensePlate } from "../components/ui/LicensePlate";
 import { Button, Input } from "../components/ui/FormControls";
 import { LoadingSpinner } from "../components/ui/Feedback";
 import type { FuelLog, Vehicle, WorkOrder } from "../types";
+
+const CarShowcase3D = lazy(() =>
+  import("../components/three/CarShowcase3D").then((m) => ({ default: m.CarShowcase3D }))
+);
 
 export function VehicleDetailPage() {
   const { id } = useParams();
@@ -28,12 +33,7 @@ export function VehicleDetailPage() {
       api.get<WorkOrder[]>(`/work-orders?vehicle_id=${id}`),
       api.get<FuelLog[]>(`/fuel-logs?vehicle_id=${id}`),
     ])
-      .then(([v, o, f]) => {
-        setVehicle(v);
-        setOdoInput(String(v.odometer_km));
-        setOrders(o);
-        setFuelLogs(f);
-      })
+      .then(([v, o, f]) => { setVehicle(v); setOdoInput(String(v.odometer_km)); setOrders(o); setFuelLogs(f); })
       .catch((err) => notify(err instanceof Error ? err.message : "Vehicle not found", "error"))
       .finally(() => setLoading(false));
   }, [id, notify]);
@@ -50,13 +50,10 @@ export function VehicleDetailPage() {
     }
   }
 
-  if (loading || !vehicle) return <LoadingSpinner label="Loading vehicle profile..." />;
+  if (loading || !vehicle) return <LoadingSpinner label="Loading 3D vehicle diagnostics..." />;
 
-  const efficiencyData = fuelLogs
-    .filter((f) => f.km_per_liter !== null && f.km_per_liter !== undefined)
-    .slice()
-    .reverse()
-    .map((f) => ({ date: formatDate(f.fill_date), kmpl: f.km_per_liter }));
+  const paletteId = vehicle.fuel_type === "electric" ? "sapphire" : vehicle.fuel_type === "diesel" ? "obsidian" : vehicle.fuel_type === "hybrid" ? "titanium" : "copper";
+  const efficiencyData = fuelLogs.filter((f) => f.km_per_liter !== null && f.km_per_liter !== undefined).slice().reverse().map((f) => ({ date: formatDate(f.fill_date), kmpl: f.km_per_liter }));
 
   return (
     <div className="space-y-6">
@@ -66,9 +63,22 @@ export function VehicleDetailPage() {
 
       <PageHeader
         title={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
-        subtitle={`${vehicle.registration_number} · VIN ${vehicle.vin} · Owner: ${vehicle.customer_name || "—"}`}
-        actions={<StatusPill status={vehicle.status} />}
+        subtitle={`VIN ${vehicle.vin} · Owner: ${vehicle.customer_name || "—"}`}
+        actions={<div className="flex items-center gap-2.5"><LicensePlate plate={vehicle.registration_number} size="md" /><StatusPill status={vehicle.status} /></div>}
       />
+
+      {/* Interactive 3D Diagnostic Turntable */}
+      <div className="surface-card overflow-hidden relative h-72 sm:h-80 bg-[#060910]">
+        <Suspense fallback={<div className="absolute inset-0 bg-[#060910]" />}>
+          <CarShowcase3D
+            className="absolute inset-0 w-full h-full"
+            defaultPaletteId={paletteId}
+            defaultScan
+            showControls
+            plateBadge={`${vehicle.registration_number} · ${vehicle.fuel_type.toUpperCase()}`}
+          />
+        </Suspense>
+      </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Current Odometer" value={`${formatNumber(vehicle.odometer_km)} km`} icon={<Gauge className="h-5 w-5" />} tone="copper" />
@@ -92,9 +102,7 @@ export function VehicleDetailPage() {
       <div className="grid lg:grid-cols-12 gap-5">
         <Card className="lg:col-span-6">
           <h2 className="font-[var(--font-display)] text-base font-semibold mb-4">Service History</h2>
-          {orders.length === 0 ? (
-            <p className="text-sm text-[var(--text-muted)]">No job cards recorded yet.</p>
-          ) : (
+          {orders.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No job cards recorded yet.</p> : (
             <div className="space-y-3">
               {orders.map((o) => (
                 <div key={o.id} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-3.5">
@@ -115,17 +123,15 @@ export function VehicleDetailPage() {
 
         <Card className="lg:col-span-6">
           <h2 className="font-[var(--font-display)] text-base font-semibold mb-4">Fuel Efficiency Trend (km/L)</h2>
-          {efficiencyData.length === 0 ? (
-            <p className="text-sm text-[var(--text-muted)]">Log at least two full-tank fill-ups to plot km/L efficiency.</p>
-          ) : (
+          {efficiencyData.length === 0 ? <p className="text-sm text-[var(--text-muted)]">Log at least two full-tank fill-ups to plot km/L efficiency.</p> : (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={efficiencyData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
                   <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#94a3b8" }} />
                   <YAxis tick={{ fontSize: 12, fill: "#94a3b8" }} unit=" km/L" />
-                  <Tooltip contentStyle={{ background: "#111723", border: "1px solid #2d3c56", borderRadius: 10, fontSize: 12 }} />
-                  <Line type="monotone" dataKey="kmpl" name="Mileage" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4 }} />
+                  <Tooltip contentStyle={{ background: "#0e141f", border: "1px solid rgba(148,163,184,0.22)", borderRadius: 10, fontSize: 12 }} />
+                  <Line type="monotone" dataKey="kmpl" name="Mileage" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4 }} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
