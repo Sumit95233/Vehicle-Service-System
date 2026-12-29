@@ -6,7 +6,8 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api } from "../lib/api";
 import { humanizeStatus } from "../lib/format";
-import { Button, Field, Input } from "../components/ui/FormControls";
+import { Field, Input } from "../components/ui/FormControls";
+import { FluidBackdrop } from "../components/ui/FluidBackdrop";
 import { TiltCard3D } from "../components/ui/TiltCard3D";
 import type { DemoAccount } from "../types";
 
@@ -66,97 +67,90 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-12 bg-[#060910]">
-      {/* Left 3D Cinematic Showroom Stage */}
-      <div className="hidden lg:flex lg:col-span-7 relative overflow-hidden flex-col justify-between p-10 border-r border-white/10">
-        {/* Full-bleed WebGL 3D Moving Car Canvas */}
-        <Suspense fallback={<div className="absolute inset-0 bg-[#060910]" />}>
-          <CarShowcase3D className="absolute inset-0 w-full h-full" showControls defaultScan plateBadge="IND · HR-26-DQ-9045" />
-        </Suspense>
+    <div className="min-h-screen relative grid lg:grid-cols-12 overflow-hidden">
+      <FluidBackdrop />
 
-        {/* Subtle Top/Bottom Readability Gradient Scrims */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-[#060910]/90 via-[#060910]/45 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#060910]/92 via-[#060910]/55 to-transparent" />
-
-        {/* Header Overlay */}
-        <motion.div
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="relative z-10 flex items-center justify-between pt-11"
-        >
+      {/* Left Unobstructed BMW M4 Competition 3D Stage */}
+      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-8 xl:p-10 relative z-10">
+        {/* Top Brand Row */}
+        <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff9457] to-[#c94f1c] text-white shadow-[0_0_28px_rgba(236,125,71,0.45)]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 via-cyan-500 to-blue-600 text-white shadow-[0_0_28px_rgba(34,211,238,0.45)]">
               <Gauge className="h-5 w-5" />
             </div>
             <div>
               <p className="font-[var(--font-display)] text-xl font-bold tracking-tight text-white">AutoPulse</p>
-              <p className="text-[10px] uppercase tracking-[0.22em] text-orange-300/80">3D Multi-DB Fleet &amp; Service OS</p>
+              <p className="text-[10px] uppercase tracking-[0.22em] text-cyan-300/80">Fluid Multi-DB Service OS</p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-orange-500/35 bg-[#090d16]/70 backdrop-blur-md px-3.5 py-1.5 text-[11px] font-medium text-orange-200">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] backdrop-blur-xl px-3.5 py-1.5 text-[11px] font-medium text-emerald-300">
             <ShieldCheck className="h-3.5 w-3.5" /> 5 Isolated Databases · WAL
           </span>
         </motion.div>
 
-        {/* Bottom Copy + 5-DB Shards Bar */}
+        {/* Center Unobstructed Real 3D BMW M4 Liquid Stage */}
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.12 }}
-          className="relative z-10 space-y-3 pb-11 pointer-events-none"
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.6 }}
+          className="relative my-5 flex-1 min-h-[400px] rounded-[28px] overflow-hidden border border-white/15 shadow-[0_32px_90px_-28px_rgba(0,0,0,0.95)]"
         >
-          <div className="max-w-lg">
-            <h1 className="font-[var(--font-display)] text-3xl font-bold leading-[1.1] tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
-              Next-gen vehicle ops in real-time 3D.
+          <Suspense fallback={<div className="absolute inset-0 bg-[#04070d]" />}>
+            <CarShowcase3D
+              className="absolute inset-0 w-full h-full"
+              defaultPaletteId="iom_green"
+              defaultSurge={false}
+              defaultScan={false}
+              showControls
+              plateBadge="IND · MH-02-M4-0001"
+            />
+          </Suspense>
+        </motion.div>
+
+        {/* Bottom Clean Spec & DB Shards Footer */}
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-[var(--font-display)] text-2xl xl:text-3xl font-bold tracking-tight text-white">
+              BMW M4 Competition. Real-time fluid 3D.
             </h1>
-            <p className="mt-2 text-sm text-slate-300 drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
-              Drag the car to inspect, switch metallic paint, trigger laser diagnostics or Turbo Boost — backed by 5 dedicated domain databases.
+            <p className="text-xs text-slate-400 mt-1">
+              Drag to orbit · Scroll to zoom · Switch Individual paints · Trigger Fluid Surge &amp; Laser Scan.
             </p>
           </div>
-          <div className="inline-flex flex-wrap gap-2">
-            {["identity.db", "fleet.db", "workshop.db", "billing.db", "telemetry.db"].map((name) => (
-              <span key={name} className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#090d16]/70 backdrop-blur-md px-2.5 py-1 font-mono text-[10px] text-slate-200">
-                <Database className="h-3 w-3 text-orange-400" /> {name}
+          <div className="flex flex-wrap gap-1.5">
+            {["identity", "fleet", "workshop", "billing", "telemetry"].map((name) => (
+              <span key={name} className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] backdrop-blur-md px-2.5 py-1 font-mono text-[10px] text-slate-300">
+                <Database className="h-2.5 w-2.5 text-cyan-400" /> {name}.db
               </span>
             ))}
           </div>
         </motion.div>
       </div>
 
-      {/* Right Glass Auth Panel */}
-      <div className="lg:col-span-5 relative flex items-center justify-center p-6 sm:p-10 blueprint-grid overflow-hidden">
-        <div className="pointer-events-none absolute -right-24 top-10 h-72 w-72 rounded-full bg-orange-500/15 blur-3xl" />
-
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.55 }}
-          className="relative z-10 w-full max-w-md space-y-5"
-        >
+      {/* Right Liquid-Glass Auth Panel */}
+      <div className="lg:col-span-5 relative z-10 flex items-center justify-center p-6 sm:p-10">
+        <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.55 }} className="w-full max-w-md space-y-5">
           <div className="lg:hidden space-y-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#ff9457] to-[#c94f1c] text-white">
-                <Gauge className="h-5 w-5" />
-              </div>
-              <span className="font-[var(--font-display)] text-xl font-bold text-white">AutoPulse 3D</span>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 text-white"><Gauge className="h-5 w-5" /></div>
+              <span className="font-[var(--font-display)] text-xl font-bold text-white">AutoPulse</span>
             </div>
-            <Suspense fallback={<div className="h-52 rounded-2xl bg-[#0b101b]" />}>
-              <CarShowcase3D compact className="h-56 rounded-2xl border border-white/10" showControls defaultScan />
+            <Suspense fallback={<div className="h-56 rounded-2xl bg-[#04070d]" />}>
+              <CarShowcase3D compact className="h-60 rounded-2xl border border-white/15" showControls />
             </Suspense>
           </div>
 
           <div>
-            <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-tight text-white">
-              {mode === "login" ? "Sign in to workspace" : "Create customer account"}
+            <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-tight text-white">
+              {mode === "login" ? "Sign in" : "Create account"}
             </h2>
             <p className="mt-1 text-sm text-slate-400">
-              {mode === "login" ? "Enter credentials or jump straight in with a demo role." : "Track your vehicle service history and GST invoices."}
+              {mode === "login" ? "Access the live service command center or pick a demo role." : "Track your vehicles, work orders & GST invoices."}
             </p>
           </div>
 
-          <TiltCard3D maxTilt={3} glowColor="rgba(236, 125, 71, 0.16)" className="rounded-2xl">
-            <form onSubmit={handleSubmit} className="glass-panel rounded-2xl p-6 space-y-4 shadow-2xl">
+          <TiltCard3D maxTilt={2.5} glowColor="rgba(34, 211, 238, 0.16)" className="rounded-3xl">
+            <form onSubmit={handleSubmit} className="glass-panel rounded-3xl p-6 space-y-4">
               {mode === "register" && (
                 <>
                   <Field label="Full Name"><Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Priya Nair" required /></Field>
@@ -165,15 +159,19 @@ export function LoginPage() {
               )}
               <Field label="Email Address"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
               <Field label="Password"><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></Field>
-              <Button type="submit" className="w-full shadow-[0_0_24px_rgba(236,125,71,0.3)] hover:shadow-[0_0_32px_rgba(236,125,71,0.48)] transition-shadow" disabled={submitting}>
-                {submitting ? "Signing in..." : mode === "login" ? "Enter Command Center" : "Create Account"}
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-liquid w-full rounded-xl py-2.5 px-4 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? "Entering..." : mode === "login" ? "Enter Command Center" : "Create Account"}
                 <ArrowRight className="h-4 w-4" />
-              </Button>
+              </button>
               <p className="text-center text-xs text-slate-400">
                 {mode === "login" ? (
-                  <>New vehicle owner? <button type="button" onClick={() => setMode("register")} className="text-orange-400 hover:underline cursor-pointer">Register here</button></>
+                  <>New owner? <button type="button" onClick={() => setMode("register")} className="text-cyan-400 hover:underline cursor-pointer">Register here</button></>
                 ) : (
-                  <>Already registered? <button type="button" onClick={() => setMode("login")} className="text-orange-400 hover:underline cursor-pointer">Sign in</button></>
+                  <>Already have an account? <button type="button" onClick={() => setMode("login")} className="text-cyan-400 hover:underline cursor-pointer">Sign in</button></>
                 )}
               </p>
             </form>
@@ -181,12 +179,12 @@ export function LoginPage() {
 
           {mode === "login" && demoAccounts.length > 0 && (
             <div className="space-y-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Quick Demo Roles (Password@123)</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Quick Demo Roles · Password@123</p>
               <div className="grid grid-cols-2 gap-2.5">
                 {demoAccounts.map((acc) => (
-                  <TiltCard3D key={acc.email} maxTilt={6} className="rounded-2xl">
-                    <button type="button" disabled={submitting} onClick={() => quickLogin(acc)} className="surface-card w-full h-full p-3.5 text-left hover:border-orange-500/60 transition-colors cursor-pointer">
-                      <p className="text-[10px] font-bold text-orange-400 uppercase tracking-wider">{humanizeStatus(acc.role)}</p>
+                  <TiltCard3D key={acc.email} maxTilt={5} glowColor="rgba(16, 185, 129, 0.18)" className="rounded-2xl">
+                    <button type="button" disabled={submitting} onClick={() => quickLogin(acc)} className="surface-card w-full h-full p-3.5 text-left hover:border-cyan-400/50 transition-colors cursor-pointer">
+                      <p className="text-[10px] font-bold text-cyan-400 uppercase tracking-wider">{humanizeStatus(acc.role)}</p>
                       <p className="text-sm font-semibold text-white mt-0.5">{acc.name}</p>
                       <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">{acc.hint}</p>
                     </button>
@@ -195,6 +193,10 @@ export function LoginPage() {
               </div>
             </div>
           )}
+
+          <p className="text-[10px] text-slate-500 text-center">
+            3D Model: "BMW M4 Competition M Package" by SRT Performance (CC BY 4.0)
+          </p>
         </motion.div>
       </div>
     </div>
