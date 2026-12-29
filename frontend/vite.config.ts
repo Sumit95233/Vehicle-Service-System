@@ -17,6 +17,8 @@ export default defineConfig({
           "react-vendor": ["react", "react-dom", "react-router-dom"],
           charts: ["recharts"],
           icons: ["lucide-react"],
+          three: ["three"],
+          motion: ["framer-motion"],
         },
       },
     },
