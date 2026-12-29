@@ -1,10 +1,10 @@
 from sqlalchemy import Boolean, Float, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import Base
+from app.core.database import WorkshopBase
 
 
-class ServiceCatalogItem(Base):
+class ServiceCatalogItem(WorkshopBase):
     __tablename__ = "service_catalog"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)

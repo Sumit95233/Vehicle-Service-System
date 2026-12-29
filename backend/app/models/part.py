@@ -3,10 +3,10 @@ from datetime import datetime, timezone
 from sqlalchemy import Boolean, DateTime, Float, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import Base
+from app.core.database import WorkshopBase
 
 
-class Part(Base):
+class Part(WorkshopBase):
     __tablename__ = "parts"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)

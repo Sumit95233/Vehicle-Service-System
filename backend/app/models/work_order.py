@@ -4,7 +4,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import Date, DateTime, Enum, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import WorkshopBase
 
 
 class WorkOrderStatus(str, enum.Enum):
@@ -29,14 +29,16 @@ class WorkOrderItemType(str, enum.Enum):
     PART = "part"
 
 
-class WorkOrder(Base):
+class WorkOrder(WorkshopBase):
     __tablename__ = "work_orders"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     order_number: Mapped[str] = mapped_column(String(32), unique=True, index=True, nullable=False)
-    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="RESTRICT"), nullable=False, index=True)
-    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), nullable=False, index=True)
-    mechanic_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    # Logical cross-DB references (identity.db -> customers/users, fleet.db -> vehicles)
+    customer_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    vehicle_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    mechanic_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    # Intra-DB strict FK inside workshop.db
     bay_id: Mapped[int | None] = mapped_column(ForeignKey("service_bays.id", ondelete="SET NULL"), nullable=True, index=True)
 
     status: Mapped[WorkOrderStatus] = mapped_column(
@@ -69,15 +71,11 @@ class WorkOrder(Base):
         nullable=False,
     )
 
-    customer = relationship("Customer", back_populates="work_orders")
-    vehicle = relationship("Vehicle", back_populates="work_orders")
-    mechanic = relationship("User", back_populates="assigned_work_orders", foreign_keys=[mechanic_id])
     bay = relationship("ServiceBay", back_populates="work_orders")
     items = relationship("WorkOrderItem", back_populates="work_order", cascade="all, delete-orphan")
-    invoice = relationship("Invoice", back_populates="work_order", uselist=False)
 
 
-class WorkOrderItem(Base):
+class WorkOrderItem(WorkshopBase):
     __tablename__ = "work_order_items"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)

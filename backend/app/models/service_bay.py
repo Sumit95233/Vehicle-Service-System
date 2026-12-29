@@ -3,7 +3,7 @@ import enum
 from sqlalchemy import Enum, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import WorkshopBase
 
 
 class BayStatus(str, enum.Enum):
@@ -12,7 +12,7 @@ class BayStatus(str, enum.Enum):
     MAINTENANCE = "maintenance"
 
 
-class ServiceBay(Base):
+class ServiceBay(WorkshopBase):
     __tablename__ = "service_bays"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
