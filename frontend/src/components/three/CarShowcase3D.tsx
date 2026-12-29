@@ -122,7 +122,7 @@ export function CarShowcase3D({
 
     // Low aggressive front-3/4 automotive hero angle
     const camera = new THREE.PerspectiveCamera(compact ? 31 : 28, width / height, 0.1, 100);
-    camera.position.set(compact ? 4.3 : 4.6, compact ? 1.25 : 1.32, compact ? 4.1 : 4.45);
+    camera.position.set(compact ? 4.8 : 5.15, compact ? 1.28 : 1.35, compact ? 4.6 : 4.95);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -132,7 +132,7 @@ export function CarShowcase3D({
     controls.maxDistance = 10.0;
     controls.minPolarAngle = 0.22;
     controls.maxPolarAngle = Math.PI / 2 - 0.03;
-    controls.target.set(0, 0.56, 0);
+    controls.target.set(0, 0.52, 0);
     controls.autoRotate = stateRef.current.autoOrbit;
     controls.autoRotateSpeed = 0.45;
     controls.update();
