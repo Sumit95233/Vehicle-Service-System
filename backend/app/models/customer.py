@@ -3,10 +3,10 @@ from datetime import datetime, timezone
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import IdentityBase
 
 
-class Customer(Base):
+class Customer(IdentityBase):
     __tablename__ = "customers"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
@@ -24,6 +24,3 @@ class Customer(Base):
     )
 
     user = relationship("User", back_populates="customer_profile")
-    vehicles = relationship("Vehicle", back_populates="customer", cascade="all, delete-orphan")
-    work_orders = relationship("WorkOrder", back_populates="customer")
-    invoices = relationship("Invoice", back_populates="customer")

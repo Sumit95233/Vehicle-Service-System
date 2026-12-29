@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from sqlalchemy import Boolean, DateTime, Enum, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import IdentityBase
 
 
 class UserRole(str, enum.Enum):
@@ -14,7 +14,7 @@ class UserRole(str, enum.Enum):
     CUSTOMER = "customer"
 
 
-class User(Base):
+class User(IdentityBase):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
@@ -34,5 +34,4 @@ class User(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
-    assigned_work_orders = relationship("WorkOrder", back_populates="mechanic", foreign_keys="WorkOrder.mechanic_id")
     customer_profile = relationship("Customer", back_populates="user", uselist=False)
