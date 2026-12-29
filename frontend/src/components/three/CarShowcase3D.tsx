@@ -166,12 +166,12 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     scene.environmentIntensity = showroomMode ? 1.08 : 1.0;
 
     // Position the BMW M4 slightly left of center in full-bleed showroom mode so the right Sign-in glass card breathes!
-    const stageShiftX = showroomMode ? -1.45 : 0;
+    const stageShiftX = showroomMode ? -1.35 : 0;
     const defaultCamPos = showroomMode
-      ? new THREE.Vector3(2.9, 1.72, 8.65)
+      ? new THREE.Vector3(0.45, 1.58, 10.6)
       : new THREE.Vector3(compact ? 4.8 : 5.15, compact ? 1.28 : 1.35, compact ? 4.6 : 4.95);
     const defaultTarget = showroomMode
-      ? new THREE.Vector3(1.55, 0.92, 0)
+      ? new THREE.Vector3(0.75, 0.78, 0)
       : new THREE.Vector3(0, 0.52, 0);
 
     const camera = new THREE.PerspectiveCamera(showroomMode ? 35 : compact ? 31 : 28, width / height, 0.1, 100);
@@ -296,7 +296,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     const carPivot = new THREE.Group();
     carPivot.position.set(stageShiftX, carFloorY, 0);
     if (showroomMode) {
-      carPivot.rotation.y = -0.35; // Sleek dramatic hero profile facing left-front toward viewer!
+      carPivot.rotation.y = -0.82; // Sleek dramatic hero profile facing left-front toward viewer!
     }
     scene.add(carPivot);
 

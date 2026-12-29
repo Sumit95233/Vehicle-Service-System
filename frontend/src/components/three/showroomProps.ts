@@ -152,26 +152,26 @@ export function buildFuturisticShowroom(accentHex: string, includeArchitecture: 
     roughness: 0.28,
   });
   const podiumDeckMat = new THREE.MeshStandardMaterial({
-    color: 0x101724,
-    metalness: 0.78,
-    roughness: 0.2,
+    color: 0x0b111c,
+    metalness: 0.65,
+    roughness: 0.34,
   });
 
   // Lower stepped lip
-  const baseStep = new THREE.Mesh(new THREE.CylinderGeometry(3.45, 3.68, 0.14, 72), podiumBaseMat);
+  const baseStep = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.38, 0.14, 72), podiumBaseMat);
   baseStep.position.y = 0.07;
   group.add(baseStep);
 
   // Main upper deck
-  const upperDeck = new THREE.Mesh(new THREE.CylinderGeometry(3.05, 3.22, 0.1, 72), podiumDeckMat);
+  const upperDeck = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.96, 0.1, 72), podiumDeckMat);
   upperDeck.position.y = 0.19;
   group.add(upperDeck);
 
   // Concentric neon cyan LED rings around the podium
   const ringConfigs: [number, number, number][] = [
-    [3.52, 0.026, 0.125],
-    [3.16, 0.022, 0.245],
-    [2.86, 0.014, 0.244],
+    [3.24, 0.026, 0.125],
+    [2.9, 0.022, 0.245],
+    [2.62, 0.014, 0.244],
   ];
   for (const [radius, tube, y] of ringConfigs) {
     const rMat = new THREE.MeshBasicMaterial({
@@ -191,7 +191,8 @@ export function buildFuturisticShowroom(accentHex: string, includeArchitecture: 
   textures.push(badgeTex);
   const badgeMat = new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true });
   const badgePlane = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.22), badgeMat);
-  badgePlane.position.set(0.0, 0.11, 3.57);
+  badgePlane.position.set(0.65, 0.115, 3.25);
+  badgePlane.rotation.y = 0.22;
   badgePlane.rotation.x = -0.18;
   group.add(badgePlane);
 
@@ -259,18 +260,18 @@ export function buildFuturisticShowroom(accentHex: string, includeArchitecture: 
     }
 
     // Glowing wall roundel emblem panel right behind the podium
-    const wallPanel = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.14, 48), steelMat);
+    const wallPanel = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.12, 48), steelMat);
     wallPanel.rotation.x = Math.PI / 2;
-    wallPanel.position.set(2.3, 2.35, -7.85);
+    wallPanel.position.set(1.4, 2.55, -7.85);
     group.add(wallPanel);
 
     const roundelTex = createBmwRoundelTexture();
     textures.push(roundelTex);
     const roundel = new THREE.Mesh(
-      new THREE.CircleGeometry(0.88, 48),
+      new THREE.CircleGeometry(0.65, 48),
       new THREE.MeshBasicMaterial({ map: roundelTex, transparent: true })
     );
-    roundel.position.set(2.3, 2.35, -7.76);
+    roundel.position.set(1.4, 2.55, -7.77);
     group.add(roundel);
   }
 

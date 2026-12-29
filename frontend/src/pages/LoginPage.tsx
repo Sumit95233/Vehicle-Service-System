@@ -203,25 +203,28 @@ export function LoginPage() {
           </motion.div>
 
           {/* Mid-left Floating Spec Card + Right-edge Vertical 3D Control Dock */}
-          <div className="hidden lg:flex items-center justify-between my-auto pr-4">
+          <div className="hidden lg:flex items-start justify-between mt-5 my-auto pr-2">
             <motion.div
               initial={{ opacity: 0, x: -18 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.2, duration: 0.5 }}
-              className="pointer-events-auto rounded-2xl border border-cyan-400/35 bg-[#071120]/62 backdrop-blur-xl px-4 py-3 shadow-[0_0_30px_rgba(34,211,238,0.16)] w-48"
+              className="pointer-events-auto rounded-2xl border border-cyan-400/35 bg-[#071120]/62 backdrop-blur-xl px-4 py-2.5 shadow-[0_0_30px_rgba(34,211,238,0.16)] inline-flex items-center gap-4"
             >
-              <div className="flex items-center justify-between">
-                <p className="font-[var(--font-display)] text-sm font-bold text-white">BMW M4</p>
+              <div className="flex items-center gap-2.5">
                 <span className="flex gap-[2px]">
-                  <span className="h-3 w-1 -skew-x-12 bg-[#00a2e8]" />
-                  <span className="h-3 w-1 -skew-x-12 bg-[#1d3f8f]" />
-                  <span className="h-3 w-1 -skew-x-12 bg-[#e11d48]" />
+                  <span className="h-5 w-1 -skew-x-12 bg-[#00a2e8]" />
+                  <span className="h-5 w-1 -skew-x-12 bg-[#1d3f8f]" />
+                  <span className="h-5 w-1 -skew-x-12 bg-[#e11d48]" />
                 </span>
+                <div>
+                  <p className="font-[var(--font-display)] text-sm font-bold text-white leading-tight">BMW M4</p>
+                  <p className="text-[10px] text-cyan-200/80">Competition · G82</p>
+                </div>
               </div>
-              <p className="text-[11px] text-cyan-200/80">Competition · G82</p>
-              <div className="mt-2 pt-2 border-t border-white/10 space-y-0.5 text-[11px] font-mono">
-                <p className="text-white font-semibold">503 HP · Twin-Turbo</p>
-                <p className="text-slate-300">0–100 km/h : <span className="text-emerald-300 font-semibold">3.5s</span></p>
+              <span className="h-6 w-px bg-white/15" />
+              <div className="text-[11px] font-mono leading-tight">
+                <p className="text-white font-semibold">503 HP</p>
+                <p className="text-emerald-300 text-[10px]">0–100 · 3.5s</p>
               </div>
             </motion.div>
 
