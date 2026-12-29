@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { formatDate, formatINRPrecise } from "../lib/format";
 import { PageHeader, StatusPill } from "../components/ui/Display";
+import { LicensePlate } from "../components/ui/LicensePlate";
 import { Button, Field, Input, Select } from "../components/ui/FormControls";
 import { DataTable, type Column } from "../components/ui/DataTable";
 import { Modal } from "../components/ui/Modal";
@@ -53,7 +54,7 @@ export function InvoicesPage() {
 
   const columns: Column<Invoice>[] = [
     { key: "num", header: "Invoice #", render: (i) => <div><p className="font-mono text-xs font-semibold text-[var(--accent)]">{i.invoice_number}</p><p className="text-[11px] font-mono text-[var(--text-muted)]">{i.order_number}</p></div> },
-    { key: "cust", header: "Customer / Vehicle", render: (i) => <div><p className="font-medium text-xs">{i.customer_name}</p><p className="text-[11px] text-[var(--text-muted)]">{i.registration_number} · {i.vehicle_label}</p></div> },
+    { key: "cust", header: "Customer / Vehicle", render: (i) => <div><p className="font-medium text-xs">{i.customer_name}</p><div className="flex items-center gap-1.5 mt-0.5"><LicensePlate plate={i.registration_number} size="xs" /><span className="text-[11px] text-[var(--text-muted)]">{i.vehicle_label}</span></div></div> },
     { key: "issued", header: "Issued", render: (i) => <span className="text-xs text-[var(--text-muted)]">{formatDate(i.issued_date)}</span> },
     { key: "tax", header: "CGST + SGST", render: (i) => <span className="text-xs tabular-nums text-[var(--text-secondary)]">{formatINRPrecise(i.cgst_amount + i.sgst_amount)}</span> },
     { key: "total", header: "Grand Total", render: (i) => <span className="text-xs font-semibold tabular-nums">{formatINRPrecise(i.total_amount)}</span> },
