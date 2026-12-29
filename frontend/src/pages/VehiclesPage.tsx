@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { formatDate, formatNumber, humanizeStatus } from "../lib/format";
 import { Badge, PageHeader, StatusPill } from "../components/ui/Display";
+import { LicensePlate } from "../components/ui/LicensePlate";
 import { Button, Field, Input, Select } from "../components/ui/FormControls";
 import { DataTable, type Column } from "../components/ui/DataTable";
 import { Pagination, SearchFilterBar } from "../components/ui/FilterControls";
@@ -81,7 +82,7 @@ export function VehiclesPage() {
       key: "plate", header: "Registration",
       render: (v) => (
         <div>
-          <p className="font-mono text-xs font-semibold text-[var(--accent)]">{v.registration_number}</p>
+          <LicensePlate plate={v.registration_number} size="xs" />
           <p className="text-[11px] font-mono text-[var(--text-muted)]">{v.vin}</p>
         </div>
       ),
