@@ -282,3 +282,32 @@ export interface DashboardSummary {
   mechanic_workload: { mechanic_id: number; name: string; active_orders: number; completed_orders: number }[];
   fuel_spend_total: number;
 }
+
+export interface DatabaseTableStat {
+  name: string;
+  rows: number;
+}
+
+export interface DatabaseNodeHealth {
+  key: string;
+  label: string;
+  purpose: string;
+  engine: string;
+  target: string;
+  journal_mode: string;
+  status: "online" | "degraded";
+  latency_ms: number;
+  size_kb: number;
+  table_count: number;
+  total_rows: number;
+  tables: DatabaseTableStat[];
+  error?: string;
+}
+
+export interface DatabaseClusterStatus {
+  architecture: string;
+  online_count: number;
+  total_count: number;
+  total_rows: number;
+  databases: DatabaseNodeHealth[];
+}
