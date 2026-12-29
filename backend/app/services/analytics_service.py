@@ -46,38 +46,42 @@ def _last_n_month_keys(n: int = 6) -> list[str]:
     return list(reversed(keys))
 
 
-def build_dashboard_summary(db: Session) -> DashboardSummary:
-    """Aggregate workshop KPIs, revenue trends, top services, and technician load."""
-    total_customers = db.scalar(select(func.count(Customer.id))) or 0
-    total_vehicles = db.scalar(select(func.count(Vehicle.id))) or 0
-    active_work_orders = db.scalar(
+def build_dashboard_summary(
+    identity_db: Session,
+    fleet_db: Session,
+    workshop_db: Session,
+    billing_db: Session,
+) -> DashboardSummary:
+    """Aggregate KPIs across identity, fleet, workshop, and billing databases."""
+    total_customers = identity_db.scalar(select(func.count(Customer.id))) or 0
+    total_vehicles = fleet_db.scalar(select(func.count(Vehicle.id))) or 0
+    overdue_reminders = fleet_db.scalar(
+        select(func.count(ServiceReminder.id)).where(
+            ServiceReminder.status.in_([ReminderStatus.DUE, ReminderStatus.OVERDUE])
+        )
+    ) or 0
+    fuel_spend_total = round(fleet_db.scalar(select(func.coalesce(func.sum(FuelLog.total_cost), 0.0))) or 0.0, 2)
+
+    active_work_orders = workshop_db.scalar(
         select(func.count(WorkOrder.id)).where(WorkOrder.status.in_(list(ACTIVE_ORDER_STATUSES)))
     ) or 0
-
     month_start = date.today().replace(day=1)
-    completed_this_month = db.scalar(
+    completed_this_month = workshop_db.scalar(
         select(func.count(WorkOrder.id)).where(
             WorkOrder.status.in_([WorkOrderStatus.COMPLETED, WorkOrderStatus.DELIVERED]),
             WorkOrder.completed_at.is_not(None),
             func.date(WorkOrder.completed_at) >= month_start,
         )
     ) or 0
-
-    low_stock_parts = db.scalar(
+    low_stock_parts = workshop_db.scalar(
         select(func.count(Part.id)).where(Part.is_active.is_(True), Part.quantity_in_stock <= Part.reorder_level)
     ) or 0
 
-    overdue_reminders = db.scalar(
-        select(func.count(ServiceReminder.id)).where(
-            ServiceReminder.status.in_([ReminderStatus.DUE, ReminderStatus.OVERDUE])
-        )
-    ) or 0
-
-    bays = db.scalars(select(ServiceBay)).all()
+    bays = workshop_db.scalars(select(ServiceBay)).all()
     total_bays = len(bays)
     available_bays = sum(1 for b in bays if b.status == BayStatus.AVAILABLE)
 
-    invoices = db.scalars(select(Invoice).where(Invoice.status != InvoiceStatus.VOID)).all()
+    invoices = billing_db.scalars(select(Invoice).where(Invoice.status != InvoiceStatus.VOID)).all()
     total_revenue = round(sum(inv.total_amount for inv in invoices), 2)
     total_collected = round(sum(inv.amount_paid for inv in invoices), 2)
     outstanding_balance = round(max(total_revenue - total_collected, 0.0), 2)
@@ -104,7 +108,7 @@ def build_dashboard_summary(db: Session) -> DashboardSummary:
         for k in month_keys
     ]
 
-    all_orders = db.scalars(select(WorkOrder)).all()
+    all_orders = workshop_db.scalars(select(WorkOrder)).all()
     status_counts: dict[str, int] = defaultdict(int)
     for order in all_orders:
         status_counts[order.status.value] += 1
@@ -113,7 +117,7 @@ def build_dashboard_summary(db: Session) -> DashboardSummary:
         for st in WorkOrderStatus
     ]
 
-    service_items = db.scalars(
+    service_items = workshop_db.scalars(
         select(WorkOrderItem).where(WorkOrderItem.item_type == WorkOrderItemType.SERVICE)
     ).all()
     svc_map: dict[str, dict[str, float | int]] = defaultdict(lambda: {"count": 0, "revenue": 0.0})
@@ -125,26 +129,20 @@ def build_dashboard_summary(db: Session) -> DashboardSummary:
         for name, data in sorted(svc_map.items(), key=lambda x: x[1]["revenue"], reverse=True)[:6]
     ]
 
-    mechanics = db.scalars(
+    mechanics = identity_db.scalars(
         select(User).where(User.role == UserRole.MECHANIC, User.is_active.is_(True))
     ).all()
-    mechanic_workload: list[MechanicLoadPoint] = []
-    for mech in mechanics:
-        mech_orders = [o for o in all_orders if o.mechanic_id == mech.id]
-        active = sum(1 for o in mech_orders if o.status in ACTIVE_ORDER_STATUSES)
-        completed = sum(
-            1 for o in mech_orders if o.status in {WorkOrderStatus.COMPLETED, WorkOrderStatus.DELIVERED}
+    mechanic_workload = [
+        MechanicLoadPoint(
+            mechanic_id=mech.id,
+            name=mech.full_name,
+            active_orders=sum(1 for o in all_orders if o.mechanic_id == mech.id and o.status in ACTIVE_ORDER_STATUSES),
+            completed_orders=sum(
+                1 for o in all_orders if o.mechanic_id == mech.id and o.status in {WorkOrderStatus.COMPLETED, WorkOrderStatus.DELIVERED}
+            ),
         )
-        mechanic_workload.append(
-            MechanicLoadPoint(
-                mechanic_id=mech.id,
-                name=mech.full_name,
-                active_orders=active,
-                completed_orders=completed,
-            )
-        )
-
-    fuel_spend_total = round(db.scalar(select(func.coalesce(func.sum(FuelLog.total_cost), 0.0))) or 0.0, 2)
+        for mech in mechanics
+    ]
 
     return DashboardSummary(
         total_customers=total_customers,
