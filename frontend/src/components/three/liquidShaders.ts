@@ -99,9 +99,9 @@ export const LIQUID_FLOOR_FRAGMENT = /* glsl */ `
 `;
 
 export const AURORA_BACKDROP_VERTEX = /* glsl */ `
-  varying vec2 vUv;
+  varying vec3 vDir;
   void main() {
-    vUv = uv;
+    vDir = normalize(position);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
@@ -111,7 +111,7 @@ export const AURORA_BACKDROP_FRAGMENT = /* glsl */ `
   uniform float uSurge;
   uniform vec3 uAccentA;
   uniform vec3 uAccentB;
-  varying vec2 vUv;
+  varying vec3 vDir;
 
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -141,19 +141,20 @@ export const AURORA_BACKDROP_FRAGMENT = /* glsl */ `
   }
 
   void main() {
-    vec2 uv = vUv;
+    vec3 d = normalize(vDir);
+    vec2 p = vec2(sin(atan(d.z, d.x)) * 1.4, cos(atan(d.z, d.x)) * 1.4) + vec2(d.y * 1.8, -d.y * 1.2);
     float t = uTime * (0.14 + uSurge * 0.16);
 
-    // Domain-warped liquid silk aurora flow
-    vec2 q = vec2(fbm(uv * 2.4 + vec2(t, 0.0)), fbm(uv * 2.4 + vec2(5.2, 1.3 - t * 0.8)));
-    vec2 r = vec2(fbm(uv * 3.1 + 2.6 * q + vec2(1.7, 9.2 + t * 0.4)), fbm(uv * 3.1 + 2.6 * q + vec2(8.3, 2.8 - t * 0.3)));
-    float f = fbm(uv * 2.2 + 2.1 * r);
+    // Seamless 360-degree domain-warped liquid silk aurora flow
+    vec2 q = vec2(fbm(p * 1.3 + vec2(t, 0.0)), fbm(p * 1.3 + vec2(5.2, 1.3 - t * 0.8)));
+    vec2 r = vec2(fbm(p * 1.7 + 2.2 * q + vec2(1.7, 9.2 + t * 0.4)), fbm(p * 1.7 + 2.2 * q + vec2(8.3, 2.8 - t * 0.3)));
+    float f = fbm(p * 1.4 + 1.9 * r);
 
     vec3 darkVoid = vec3(0.02, 0.026, 0.045);
-    vec3 silkA = uAccentA * 0.44;
-    vec3 silkB = uAccentB * 0.38;
+    vec3 silkA = uAccentA * 0.46;
+    vec3 silkB = uAccentB * 0.40;
 
-    float horizon = exp(-pow((uv.y - 0.38) * 3.2, 2.0));
+    float horizon = exp(-pow((d.y + 0.08) * 3.6, 2.0));
     float ribbon = smoothstep(0.32, 0.82, f) * horizon;
 
     vec3 col = darkVoid;

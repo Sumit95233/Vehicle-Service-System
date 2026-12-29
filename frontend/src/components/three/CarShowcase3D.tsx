@@ -259,7 +259,7 @@ export function CarShowcase3D({
         if (nextPaint.hex === null) {
           const orig = originalBodyColors.get(mat);
           if (orig) {
-            mat.color.copy(orig.color);
+            mat.color.copy(orig.color).multiplyScalar(0.86);
             mat.map = orig.map;
             mat.needsUpdate = true;
           }
@@ -310,7 +310,7 @@ export function CarShowcase3D({
             if (!(m instanceof THREE.MeshStandardMaterial)) return m;
             const name = (m.name || "").toLowerCase();
 
-            if (name.includes("body151") || name.includes("livery")) {
+            if (name.includes("body151") || name.includes("livery") || name.includes("mesheszx1") || name.includes("white41")) {
               const phys = new THREE.MeshPhysicalMaterial({
                 color: m.color.clone(),
                 map: m.map,
