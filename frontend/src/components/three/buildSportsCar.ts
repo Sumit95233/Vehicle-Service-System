@@ -57,8 +57,8 @@ function createWheel(
   rimBarrel.rotation.x = Math.PI / 2;
   spinner.add(rimBarrel);
 
-  const outerFaceZ = isLeft ? width / 2 - 0.02 : -width / 2 + 0.02;
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.018, 12, 32), rimMat);
+  const outerFaceZ = isLeft ? width / 2 + 0.022 : -width / 2 - 0.022;
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.272, 0.022, 12, 36), rimMat);
   lip.position.z = outerFaceZ;
   spinner.add(lip);
 
@@ -68,7 +68,7 @@ function createWheel(
     for (const offset of [-0.14, 0.14]) {
       const a = baseAngle + offset;
       const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.25, 0.028), rimMat);
-      spoke.position.set(Math.cos(a) * 0.14, Math.sin(a) * 0.14, outerFaceZ - (isLeft ? 0.015 : -0.015));
+      spoke.position.set(Math.cos(a) * 0.145, Math.sin(a) * 0.145, outerFaceZ);
       spoke.rotation.z = a - Math.PI / 2;
       spinner.add(spoke);
     }
@@ -77,22 +77,22 @@ function createWheel(
   // Center lock hub cap with copper accent ring
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 20), rimMat);
   hub.rotation.x = Math.PI / 2;
-  hub.position.z = outerFaceZ - (isLeft ? 0.01 : -0.01);
+  hub.position.z = outerFaceZ + (isLeft ? 0.008 : -0.008);
   spinner.add(hub);
 
   const capRing = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.008, 8, 20), caliperMat);
-  capRing.position.z = outerFaceZ + (isLeft ? 0.018 : -0.018);
+  capRing.position.z = outerFaceZ + (isLeft ? 0.032 : -0.032);
   spinner.add(capRing);
 
   // Inner brake disc
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.035, 28), discMat);
   disc.rotation.x = Math.PI / 2;
-  disc.position.z = isLeft ? 0.01 : -0.01;
+  disc.position.z = isLeft ? width / 2 - 0.03 : -width / 2 + 0.03;
   spinner.add(disc);
 
   // Stationary glowing brake caliper
   const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.18, 0.095), caliperMat);
-  caliper.position.set(-0.14, 0.06, isLeft ? 0.025 : -0.025);
+  caliper.position.set(-0.13, 0.05, isLeft ? width / 2 - 0.015 : -width / 2 + 0.015);
   assembly.add(caliper);
 
   assembly.add(spinner);
@@ -308,8 +308,8 @@ export function buildSportsCar(initialPalette: CarPalette = CAR_PALETTES[0]): Bu
   // Matrix LED Headlight Blades + Volumetric Light Beams
   const beamMaterials: THREE.MeshBasicMaterial[] = [];
   for (const side of [-1, 1]) {
-    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.065, 0.42), headLedMat);
-    hl.position.set(2.34, 0.72, side * 0.62);
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.055, 0.48), headLedMat);
+    hl.position.set(2.36, 0.68, side * 0.62);
     hl.rotation.y = side * -0.18;
     bodyGroup.add(hl);
 
@@ -334,24 +334,38 @@ export function buildSportsCar(initialPalette: CarPalette = CAR_PALETTES[0]): Bu
   bodyGroup.add(tailBar);
 
   // Subtle underglow pool beneath chassis
+  const ugCanvas = document.createElement("canvas");
+  ugCanvas.width = 256;
+  ugCanvas.height = 128;
+  const ugCtx = ugCanvas.getContext("2d");
+  if (ugCtx) {
+    const grad = ugCtx.createRadialGradient(128, 64, 12, 128, 64, 118);
+    grad.addColorStop(0, "rgba(255,255,255,0.9)");
+    grad.addColorStop(0.45, "rgba(255,255,255,0.35)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    ugCtx.fillStyle = grad;
+    ugCtx.fillRect(0, 0, 256, 128);
+  }
+  const ugTex = new THREE.CanvasTexture(ugCanvas);
   const underglowMaterial = new THREE.MeshBasicMaterial({
     color: new THREE.Color(initialPalette.accentHex),
+    map: ugTex,
     transparent: true,
-    opacity: 0.18,
+    opacity: 0.42,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const underglowPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 2.35), underglowMaterial);
+  const underglowPlane = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), underglowMaterial);
   underglowPlane.rotation.x = -Math.PI / 2;
   underglowPlane.position.y = 0.02;
   root.add(underglowPlane);
 
   // 4 Rotating Wheel Assemblies
   const wheelPositions: [number, number, number, boolean][] = [
-    [1.42, 0.39, 0.86, true],
-    [1.42, 0.39, -0.86, false],
-    [-1.42, 0.39, 0.86, true],
-    [-1.42, 0.39, -0.86, false],
+    [1.42, 0.39, 0.92, true],
+    [1.42, 0.39, -0.92, false],
+    [-1.42, 0.39, 0.92, true],
+    [-1.42, 0.39, -0.92, false],
   ];
   const wheels: THREE.Group[] = [];
   for (const [x, y, z, isLeft] of wheelPositions) {
