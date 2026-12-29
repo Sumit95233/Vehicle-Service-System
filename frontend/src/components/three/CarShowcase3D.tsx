@@ -46,7 +46,7 @@ interface CarShowcase3DProps {
 export function CarShowcase3D({
   className,
   compact = false,
-  defaultPaletteId = "iom_green",
+  defaultPaletteId = "factory",
   showControls = true,
   defaultSurge = false,
   defaultScan = false,
@@ -88,7 +88,7 @@ export function CarShowcase3D({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 0.88;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
@@ -99,10 +99,10 @@ export function CarShowcase3D({
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.035);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.92;
+    scene.environmentIntensity = 0.58;
 
     const camera = new THREE.PerspectiveCamera(compact ? 33 : 30, width / height, 0.1, 120);
-    camera.position.set(compact ? 4.9 : 5.4, compact ? 1.55 : 1.68, compact ? 4.6 : 5.1);
+    camera.position.set(compact ? 5.25 : 5.75, compact ? 1.55 : 1.65, compact ? 4.85 : 5.35);
 
     // Silky damped OrbitControls
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -115,13 +115,13 @@ export function CarShowcase3D({
     controls.maxPolarAngle = Math.PI / 2 - 0.06;
     controls.target.set(0, 0.68, 0);
     controls.autoRotate = stateRef.current.autoOrbit;
-    controls.autoRotateSpeed = 0.65;
+    controls.autoRotateSpeed = 0.55;
     controls.update();
 
     // Gentle HDR Bloom (subtle LED headlight & OLED tail sheen only)
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.18, 0.35, 0.96);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.06, 0.25, 1.08);
     composer.addPass(bloomPass);
 
     // Domain-Warped Liquid Aurora Sky Sphere
@@ -166,19 +166,19 @@ export function CarShowcase3D({
 
     // Automotive Studio Softbox Lighting Rig
     scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0b1120, 0.9));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.6);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
     keyLight.position.set(6, 10, 7);
     scene.add(keyLight);
 
-    const overheadStrip = new THREE.DirectionalLight(0xf1f5f9, 1.8);
+    const overheadStrip = new THREE.DirectionalLight(0xe2e8f0, 0.95);
     overheadStrip.position.set(0, 12, -1);
     scene.add(overheadStrip);
 
-    const rimLeft = new THREE.DirectionalLight(new THREE.Color(stateRef.current.paint.fluidA), 1.9);
+    const rimLeft = new THREE.DirectionalLight(new THREE.Color(stateRef.current.paint.fluidA), 1.1);
     rimLeft.position.set(-7, 4, 4);
     scene.add(rimLeft);
 
-    const rimRight = new THREE.DirectionalLight(new THREE.Color(stateRef.current.paint.fluidB), 1.7);
+    const rimRight = new THREE.DirectionalLight(new THREE.Color(stateRef.current.paint.fluidB), 1.05);
     rimRight.position.set(6, 3.5, -7);
     scene.add(rimRight);
 
@@ -310,7 +310,7 @@ export function CarShowcase3D({
             if (!(m instanceof THREE.MeshStandardMaterial)) return m;
             const name = (m.name || "").toLowerCase();
 
-            if (name.includes("body151") || name.includes("body")) {
+            if (name.includes("body151") || name.includes("livery")) {
               const phys = new THREE.MeshPhysicalMaterial({
                 color: m.color.clone(),
                 map: m.map,
@@ -319,7 +319,7 @@ export function CarShowcase3D({
                 clearcoat: 1.0,
                 clearcoatRoughness: 0.05,
                 reflectivity: 1.0,
-                envMapIntensity: 1.25,
+                envMapIntensity: 0.95,
               });
               phys.name = m.name;
               originalBodyColors.set(phys, { color: m.color.clone(), map: m.map });
@@ -332,14 +332,14 @@ export function CarShowcase3D({
               m.envMapIntensity = 1.4;
               m.transparent = true;
               m.opacity = 0.72;
-            } else if (name.includes("led") || name.includes("light51") || name.includes("headlight")) {
+            } else if (name === "meshesled11mtl" || name === "meshesled111mtl") {
               if (!name.includes("headlight51")) {
                 m.emissive = new THREE.Color(0xe0f2fe);
-                m.emissiveIntensity = 1.5;
+                m.emissiveIntensity = 0.85;
               }
             } else if (name.includes("redlight") || name.includes("tail")) {
               m.emissive = new THREE.Color(0xff2510);
-              m.emissiveIntensity = 1.65;
+              m.emissiveIntensity = 1.1;
             } else if (name.includes("rim") || name.includes("chrome")) {
               m.metalness = 0.94;
               m.roughness = 0.16;

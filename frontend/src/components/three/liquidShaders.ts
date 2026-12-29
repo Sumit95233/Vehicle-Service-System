@@ -150,8 +150,8 @@ export const AURORA_BACKDROP_FRAGMENT = /* glsl */ `
     float f = fbm(uv * 2.2 + 2.1 * r);
 
     vec3 darkVoid = vec3(0.02, 0.026, 0.045);
-    vec3 silkA = uAccentA * 0.58;
-    vec3 silkB = uAccentB * 0.52;
+    vec3 silkA = uAccentA * 0.44;
+    vec3 silkB = uAccentB * 0.38;
 
     float horizon = exp(-pow((uv.y - 0.38) * 3.2, 2.0));
     float ribbon = smoothstep(0.32, 0.82, f) * horizon;
@@ -159,7 +159,7 @@ export const AURORA_BACKDROP_FRAGMENT = /* glsl */ `
     vec3 col = darkVoid;
     col = mix(col, silkB, clamp(r.x * 0.7, 0.0, 1.0) * horizon * 0.65);
     col = mix(col, silkA, ribbon * (0.62 + uSurge * 0.25));
-    col += vec3(0.95, 0.98, 1.0) * pow(clamp(f * horizon, 0.0, 1.0), 4.5) * 0.22;
+    col += vec3(0.95, 0.98, 1.0) * pow(clamp(f * horizon, 0.0, 1.0), 5.0) * 0.12;
 
     gl_FragColor = vec4(col, 1.0);
   }
