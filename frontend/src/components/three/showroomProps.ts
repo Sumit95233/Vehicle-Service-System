@@ -1,108 +1,108 @@
 import * as THREE from "three";
 
-function createM4BadgeTexture(): THREE.CanvasTexture {
+function createM4BadgeTexture(anisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 96;
+  canvas.width = 1024;
+  canvas.height = 192;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.clearRect(0, 0, 512, 96);
-    // BMW M Motorsport diagonal tri-color bars
+    ctx.clearRect(0, 0, 1024, 192);
     const drawStripe = (x: number, color: string) => {
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.moveTo(x + 18, 22);
-      ctx.lineTo(x + 42, 22);
-      ctx.lineTo(x + 24, 74);
-      ctx.lineTo(x, 74);
+      ctx.moveTo(x + 36, 44);
+      ctx.lineTo(x + 84, 44);
+      ctx.lineTo(x + 48, 148);
+      ctx.lineTo(x, 148);
       ctx.closePath();
       ctx.fill();
     };
-    drawStripe(150, "#00a2e8");
-    drawStripe(180, "#1d3f8f");
-    drawStripe(210, "#e11d48");
+    drawStripe(296, "#00a2e8");
+    drawStripe(358, "#1d3f8f");
+    drawStripe(420, "#e11d48");
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "italic 900 54px 'Space Grotesk', Inter, Arial, sans-serif";
-    ctx.fillText("M4", 248, 68);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "italic 900 108px 'Space Grotesk', Inter, Arial, sans-serif";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText("M4", 498, 138);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = anisotropy;
   tex.needsUpdate = true;
   return tex;
 }
 
-function createSkylineTexture(): THREE.CanvasTexture {
+function createFluidBackdropTexture(anisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 512;
+  canvas.width = 2048;
+  canvas.height = 1024;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    const sky = ctx.createLinearGradient(0, 0, 0, 512);
-    sky.addColorStop(0, "#050b18");
-    sky.addColorStop(0.55, "#0c1e3a");
-    sky.addColorStop(1, "#0b2a44");
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 1024, 512);
+    // Smooth deep studio gradient — ZERO blocky pixel buildings!
+    const bg = ctx.createLinearGradient(0, 0, 0, 1024);
+    bg.addColorStop(0.0, "#02050c");
+    bg.addColorStop(0.45, "#061124");
+    bg.addColorStop(0.85, "#081c30");
+    bg.addColorStop(1.0, "#040812");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 2048, 1024);
 
-    // Subtle glowing horizon mist
-    const glow = ctx.createRadialGradient(512, 420, 40, 512, 420, 460);
-    glow.addColorStop(0, "rgba(34,211,238,0.28)");
-    glow.addColorStop(0.6, "rgba(59,130,246,0.12)");
-    glow.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, 1024, 512);
+    // Sweeping soft fluid aurora glow arcs behind the BMW M4
+    const drawOrb = (x: number, y: number, r: number, c0: string, c1: string) => {
+      const g = ctx.createRadialGradient(x, y, 10, x, y, r);
+      g.addColorStop(0, c0);
+      g.addColorStop(0.55, c1);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 2048, 1024);
+    };
+    drawOrb(680, 620, 680, "rgba(16, 185, 129, 0.22)", "rgba(6, 182, 212, 0.08)");
+    drawOrb(1280, 480, 620, "rgba(56, 189, 248, 0.20)", "rgba(37, 99, 235, 0.07)");
+    drawOrb(960, 240, 460, "rgba(99, 102, 241, 0.14)", "rgba(0, 0, 0, 0)");
 
-    // Silhouette city towers with soft lit windows
-    let x = 20;
-    const seed = [140, 210, 120, 260, 180, 310, 150, 220, 280, 170, 240, 130, 290, 195, 215, 160];
-    for (let i = 0; i < seed.length; i++) {
-      const w = 44 + (i % 3) * 14;
-      const h = seed[i];
-      const y = 512 - h;
-      ctx.fillStyle = "rgba(8, 16, 30, 0.9)";
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = "rgba(125, 211, 252, 0.25)";
-      for (let wy = y + 14; wy < 490; wy += 16) {
-        for (let wx = x + 7; wx < x + w - 9; wx += 11) {
-          if ((wx * 7 + wy * 13 + i * 31) % 5 === 0) {
-            ctx.fillRect(wx, wy, 5, 6);
-          }
-        }
-      }
-      x += w + 8;
+    // Subtle silky studio architectural horizon curves
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(34, 211, 238, ${0.14 - i * 0.025})`;
+      ctx.moveTo(0, 690 + i * 34);
+      ctx.bezierCurveTo(620, 560 + i * 28, 1420, 740 + i * 24, 2048, 610 + i * 30);
+      ctx.stroke();
     }
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = anisotropy;
   tex.needsUpdate = true;
   return tex;
 }
 
-function createBmwRoundelTexture(): THREE.CanvasTexture {
+function createBmwRoundelTexture(anisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.clearRect(0, 0, 256, 256);
-    // Outer metallic ring
+    ctx.clearRect(0, 0, 512, 512);
     ctx.beginPath();
-    ctx.arc(128, 128, 118, 0, Math.PI * 2);
-    ctx.fillStyle = "#11161f";
+    ctx.arc(256, 256, 236, 0, Math.PI * 2);
+    ctx.fillStyle = "#0a0f1a";
     ctx.fill();
-    ctx.lineWidth = 10;
+    ctx.lineWidth = 18;
     ctx.strokeStyle = "#cbd5e1";
     ctx.stroke();
 
-    // Inner BMW blue & white quadrants
-    const r = 74;
-    const drawQuad = (start: number, end: number, color: string) => {
+    const r = 148;
+    const drawQuad = (s: number, e: number, c: string) => {
       ctx.beginPath();
-      ctx.moveTo(128, 128);
-      ctx.arc(128, 128, r, start, end);
+      ctx.moveTo(256, 256);
+      ctx.arc(256, 256, r, s, e);
       ctx.closePath();
-      ctx.fillStyle = color;
+      ctx.fillStyle = c;
       ctx.fill();
     };
     drawQuad(Math.PI, Math.PI * 1.5, "#0ea5e9");
@@ -111,19 +111,21 @@ function createBmwRoundelTexture(): THREE.CanvasTexture {
     drawQuad(Math.PI * 0.5, Math.PI, "#f8fafc");
 
     ctx.beginPath();
-    ctx.arc(128, 128, r, 0, Math.PI * 2);
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = "#cbd5e1";
+    ctx.arc(256, 256, r, 0, Math.PI * 2);
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = "#e2e8f0";
     ctx.stroke();
 
     ctx.fillStyle = "#e2e8f0";
-    ctx.font = "700 32px Inter, Arial, sans-serif";
+    ctx.font = "700 62px 'Space Grotesk', Inter, Arial, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("M", 128, 42);
-    ctx.fillText("4", 214, 138);
+    ctx.fillText("M", 256, 82);
+    ctx.fillText("4", 428, 276);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = anisotropy;
   tex.needsUpdate = true;
   return tex;
 }
@@ -137,119 +139,104 @@ export interface ShowroomEnvironmentRefs {
   dispose: () => void;
 }
 
-export function buildFuturisticShowroom(accentHex: string, includeArchitecture: boolean): ShowroomEnvironmentRefs {
+export function buildFuturisticShowroom(
+  accentHex: string,
+  includeArchitecture: boolean,
+  anisotropy = 8
+): ShowroomEnvironmentRefs {
   const group = new THREE.Group();
   const textures: THREE.Texture[] = [];
   const podiumRingMaterials: THREE.MeshBasicMaterial[] = [];
   const pillarLightMaterials: THREE.MeshBasicMaterial[] = [];
-
   const accentColor = new THREE.Color(accentHex);
 
-  // --- 1. Stepped Circular Glowing BMW M4 Turntable Podium ---
+  // Dark Obsidian Brushed-Metal Stepped Turntable Podium (high contrast behind green/blue/red paint!)
   const podiumBaseMat = new THREE.MeshStandardMaterial({
-    color: 0x0b1019,
-    metalness: 0.85,
-    roughness: 0.28,
+    color: 0x060a12,
+    metalness: 0.78,
+    roughness: 0.32,
   });
   const podiumDeckMat = new THREE.MeshStandardMaterial({
-    color: 0x0b111c,
-    metalness: 0.65,
-    roughness: 0.34,
+    color: 0x090f19,
+    metalness: 0.55,
+    roughness: 0.42,
   });
 
-  // Lower stepped lip
-  const baseStep = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.38, 0.14, 72), podiumBaseMat);
+  const baseStep = new THREE.Mesh(new THREE.CylinderGeometry(3.25, 3.48, 0.14, 96), podiumBaseMat);
   baseStep.position.y = 0.07;
   group.add(baseStep);
 
-  // Main upper deck
-  const upperDeck = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.96, 0.1, 72), podiumDeckMat);
+  const upperDeck = new THREE.Mesh(new THREE.CylinderGeometry(2.88, 3.04, 0.1, 96), podiumDeckMat);
   upperDeck.position.y = 0.19;
   group.add(upperDeck);
 
-  // Concentric neon cyan LED rings around the podium
-  const ringConfigs: [number, number, number][] = [
-    [3.24, 0.026, 0.125],
-    [2.9, 0.022, 0.245],
-    [2.62, 0.014, 0.244],
-  ];
-  for (const [radius, tube, y] of ringConfigs) {
+  // Razor-sharp high-segment neon cyan LED rings
+  for (const [radius, tube, y, op] of [
+    [3.34, 0.022, 0.125, 0.95],
+    [2.98, 0.018, 0.244, 0.85],
+    [2.68, 0.01, 0.243, 0.4],
+  ] as [number, number, number, number][]) {
     const rMat = new THREE.MeshBasicMaterial({
       color: accentColor.clone(),
       transparent: true,
-      opacity: radius > 3.0 ? 0.92 : 0.48,
+      opacity: op,
     });
     podiumRingMaterials.push(rMat);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 14, 96), rMat);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 20, 128), rMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = y;
     group.add(ring);
   }
 
-  // Glowing ///M4 curved badge on the front edge of the podium
-  const badgeTex = createM4BadgeTexture();
+  // Ultra-sharp 1024px ///M4 front curved badge
+  const badgeTex = createM4BadgeTexture(anisotropy);
   textures.push(badgeTex);
-  const badgeMat = new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true });
-  const badgePlane = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.22), badgeMat);
-  badgePlane.position.set(0.65, 0.115, 3.25);
-  badgePlane.rotation.y = 0.22;
-  badgePlane.rotation.x = -0.18;
+  const badgePlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.18, 0.22),
+    new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true })
+  );
+  badgePlane.position.set(0.32, 0.115, 3.38);
+  badgePlane.rotation.set(-0.18, 0.1, 0);
   group.add(badgePlane);
 
   // Overhead Glowing Circular Cyan Halo Ring
   const haloMaterial = new THREE.MeshBasicMaterial({
     color: accentColor.clone(),
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.72,
   });
-  const ceilingHalo = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.045, 16, 96), haloMaterial);
+  const ceilingHalo = new THREE.Mesh(new THREE.TorusGeometry(3.85, 0.036, 20, 128), haloMaterial);
   ceilingHalo.rotation.x = Math.PI / 2;
-  ceilingHalo.position.y = 4.15;
+  ceilingHalo.position.y = 4.1;
   group.add(ceilingHalo);
 
-  const outerHalo = new THREE.Mesh(
-    new THREE.TorusGeometry(5.2, 0.06, 12, 96),
-    new THREE.MeshBasicMaterial({ color: 0x1e293b })
-  );
-  outerHalo.rotation.x = Math.PI / 2;
-  outerHalo.position.y = 4.25;
-  group.add(outerHalo);
-
-  // --- 2. Full Dealership Architecture (skyline window, curved steel ribs, cyan light strips, emblem wall) ---
   if (includeArchitecture) {
-    const steelMat = new THREE.MeshStandardMaterial({ color: 0x0d1320, metalness: 0.72, roughness: 0.38 });
-    const skylineTex = createSkylineTexture();
-    textures.push(skylineTex);
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x080e1a, metalness: 0.65, roughness: 0.4 });
+    const backdropTex = createFluidBackdropTexture(anisotropy);
+    textures.push(backdropTex);
 
-    // Panoramic moody night city skyline backdrop wall
-    const windowWall = new THREE.Mesh(
-      new THREE.PlaneGeometry(18, 6.2),
-      new THREE.MeshBasicMaterial({ map: skylineTex, transparent: true, opacity: 0.85 })
+    // Seamless ultra-high-res fluid aurora studio backdrop wall
+    const wall = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 9.5),
+      new THREE.MeshBasicMaterial({ map: backdropTex, transparent: true, opacity: 0.92 })
     );
-    windowWall.position.set(-2.5, 2.75, -8.4);
-    group.add(windowWall);
+    wall.position.set(0.2, 3.6, -8.8);
+    group.add(wall);
 
-    // Sleek window mullions
-    for (const xm of [-7.2, -4.0, -0.8, 2.4, 5.6]) {
-      const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.18, 6.4, 0.25), steelMat);
-      mullion.position.set(xm, 2.8, -8.25);
-      group.add(mullion);
-    }
-
-    // Curved structural side columns with glowing cyan vertical light strips
+    // Two sleek angled rear structural showroom columns (zero front obstruction!)
     for (const [x, z, rotY] of [
-      [-6.4, -5.2, 0.35],
-      [5.8, -5.2, -0.35],
+      [-6.5, -5.6, 0.35],
+      [6.1, -5.6, -0.35],
     ] as [number, number, number][]) {
       const col = new THREE.Group();
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.75, 5.6, 0.55), steelMat);
-      pillar.position.y = 2.8;
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.62, 5.8, 0.48), steelMat);
+      pillar.position.y = 2.9;
       col.add(pillar);
 
-      const ledMat = new THREE.MeshBasicMaterial({ color: accentColor.clone(), transparent: true, opacity: 0.82 });
+      const ledMat = new THREE.MeshBasicMaterial({ color: accentColor.clone(), transparent: true, opacity: 0.75 });
       pillarLightMaterials.push(ledMat);
-      const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 4.6, 0.05), ledMat);
-      ledStrip.position.set(0.32, 2.6, 0.28);
+      const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.045, 4.8, 0.045), ledMat);
+      ledStrip.position.set(0.28, 2.6, 0.25);
       col.add(ledStrip);
 
       col.position.set(x, 0, z);
@@ -257,19 +244,19 @@ export function buildFuturisticShowroom(accentHex: string, includeArchitecture: 
       group.add(col);
     }
 
-    // Glowing wall roundel emblem panel right behind the podium
-    const wallPanel = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.12, 48), steelMat);
+    // Crisp 512px wall M4 roundel emblem
+    const wallPanel = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.1, 64), steelMat);
     wallPanel.rotation.x = Math.PI / 2;
-    wallPanel.position.set(1.4, 2.55, -7.85);
+    wallPanel.position.set(1.65, 2.6, -8.25);
     group.add(wallPanel);
 
-    const roundelTex = createBmwRoundelTexture();
+    const roundelTex = createBmwRoundelTexture(anisotropy);
     textures.push(roundelTex);
     const roundel = new THREE.Mesh(
-      new THREE.CircleGeometry(0.65, 48),
+      new THREE.CircleGeometry(0.66, 64),
       new THREE.MeshBasicMaterial({ map: roundelTex, transparent: true })
     );
-    roundel.position.set(1.4, 2.55, -7.77);
+    roundel.position.set(1.65, 2.6, -8.18);
     group.add(roundel);
   }
 
