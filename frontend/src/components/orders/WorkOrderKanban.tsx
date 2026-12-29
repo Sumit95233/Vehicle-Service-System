@@ -1,6 +1,7 @@
 import { ArrowRight, User, Warehouse } from "lucide-react";
 import { Badge, StatusPill } from "../ui/Display";
 import { LicensePlate } from "../ui/LicensePlate";
+import { TiltCard3D } from "../ui/TiltCard3D";
 import { formatINR, humanizeStatus } from "../../lib/format";
 import type { WorkOrder, WorkOrderStatus } from "../../types";
 
@@ -35,7 +36,7 @@ export function WorkOrderKanban({
                 <div className="rounded-xl border border-dashed border-[var(--border-strong)] py-10 text-center text-xs text-[var(--text-muted)]">No vehicles in stage</div>
               ) : (
                 colOrders.map((o) => (
-                  <div key={o.id} onClick={() => onSelect(o)} className="surface-card p-3 space-y-2.5 cursor-pointer hover:border-[var(--accent)] hover:-translate-y-0.5 transition-all">
+                  <TiltCard3D key={o.id} maxTilt={5} className="rounded-2xl"><div onClick={() => onSelect(o)} className="surface-card p-3 space-y-2.5 cursor-pointer hover:border-[var(--accent)] transition-colors">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-[11px] font-bold text-[var(--accent)]">{o.order_number}</span>
                       <StatusPill status={o.priority} />
@@ -57,7 +58,7 @@ export function WorkOrderKanban({
                         </button>
                       ) : <Badge variant="neutral">View</Badge>}
                     </div>
-                  </div>
+                  </div></TiltCard3D>
                 ))
               )}
             </div>
