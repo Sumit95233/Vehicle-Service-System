@@ -118,7 +118,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#050914] text-white flex flex-col justify-between">
+    <div className="relative h-screen w-full overflow-hidden bg-[#050914] text-white flex flex-col justify-between">
       {/* FULL-BLEED 3D FUTURISTIC BMW M4 SHOWROOM BACKGROUND */}
       <Suspense fallback={<div className="fixed inset-0 bg-[#050914]" />}>
         <CarShowcase3D
@@ -182,7 +182,7 @@ export function LoginPage() {
       </header>
 
       {/* 2. MAIN FLOATING STAGE: LEFT HERO + SPEC CARD + 3D DOCK + RIGHT NEON SIGN IN CARD */}
-      <main className="relative z-10 flex-1 grid lg:grid-cols-12 items-center gap-6 px-5 sm:px-8 py-4 pointer-events-none">
+      <main className="relative z-10 flex-1 grid lg:grid-cols-12 items-center gap-4 px-5 sm:px-8 py-2 pointer-events-none min-h-0">
         {/* Left Hero Typography + Holographic BMW M4 Spec Card */}
         <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-between self-stretch py-2 sm:py-4">
           <motion.div
@@ -191,7 +191,7 @@ export function LoginPage() {
             transition={{ duration: 0.55 }}
             className="max-w-xl"
           >
-            <h1 className="font-[var(--font-display)] text-3xl sm:text-5xl xl:text-[52px] font-bold italic leading-[1.04] tracking-tight drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
+            <h1 className="font-[var(--font-display)] text-3xl sm:text-4xl xl:text-[46px] font-bold italic leading-[1.04] tracking-tight drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
               <span className="text-white block">BMW M4 Competition.</span>
               <span className="bg-gradient-to-r from-cyan-300 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
                 Real-time fluid 3D.
@@ -203,12 +203,12 @@ export function LoginPage() {
           </motion.div>
 
           {/* Mid-left Floating Spec Card + Right-edge Vertical 3D Control Dock */}
-          <div className="hidden lg:flex items-start justify-between mt-5 my-auto pr-2">
+          <div className="hidden lg:flex items-start justify-between mt-3 flex-1 pr-2">
             <motion.div
               initial={{ opacity: 0, x: -18 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.2, duration: 0.5 }}
-              className="pointer-events-auto rounded-2xl border border-cyan-400/35 bg-[#071120]/62 backdrop-blur-xl px-4 py-2.5 shadow-[0_0_30px_rgba(34,211,238,0.16)] inline-flex items-center gap-4"
+              className="pointer-events-auto rounded-2xl border border-cyan-400/35 bg-[#071120]/62 backdrop-blur-xl px-3.5 py-2 shadow-[0_0_30px_rgba(34,211,238,0.16)] inline-flex items-center gap-3.5"
             >
               <div className="flex items-center gap-2.5">
                 <span className="flex gap-[2px]">
@@ -349,14 +349,14 @@ export function LoginPage() {
             initial={{ opacity: 0, y: 20, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.55 }}
-            className="pointer-events-auto relative w-full max-w-[390px] pt-8"
+            className="pointer-events-auto relative w-full max-w-[380px] pt-7"
           >
             {/* Overlapping Glowing Cyan User Avatar Medallion */}
             <div className="absolute left-1/2 -translate-x-1/2 top-0 z-20 flex h-16 w-16 items-center justify-center rounded-full border-2 border-cyan-300/80 bg-[#081628]/90 backdrop-blur-xl shadow-[0_0_32px_rgba(34,211,238,0.6),inset_0_0_18px_rgba(34,211,238,0.3)]">
               <User className="h-7 w-7 text-cyan-300" />
             </div>
 
-            <div className="neon-glass-card px-7 pt-11 pb-6 space-y-4">
+            <div className="neon-glass-card px-6 pt-10 pb-5 space-y-3">
               <div className="text-center">
                 <h2 className="font-[var(--font-display)] text-3xl font-bold italic tracking-tight text-white">
                   {mode === "login" ? (
@@ -477,7 +477,7 @@ export function LoginPage() {
       </main>
 
       {/* 3. BOTTOM 4 CHAMFERED GLASS FEATURE CARDS + SLEEK FOOTER */}
-      <footer className="relative z-10 px-5 sm:px-8 pb-4 space-y-3 pointer-events-none">
+      <footer className="relative z-10 px-5 sm:px-8 pb-3 space-y-2.5 pointer-events-none">
         <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3.5 max-w-6xl mx-auto pointer-events-auto">
           {FEATURE_CARDS.map(({ icon: Icon, title, subtitle }) => (
             <div key={title} className="cyber-feature-pill px-5 py-3 flex items-center gap-3.5">
