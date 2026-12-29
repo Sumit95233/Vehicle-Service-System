@@ -1,0 +1,137 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router-dom";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { ArrowLeft, Gauge, Fuel, ClipboardList } from "lucide-react";
+import { api } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import { formatDate, formatINR, formatNumber, humanizeStatus } from "../lib/format";
+import { Card, PageHeader, StatCard, StatusPill } from "../components/ui/Display";
+import { Button, Input } from "../components/ui/FormControls";
+import { LoadingSpinner } from "../components/ui/Feedback";
+import type { FuelLog, Vehicle, WorkOrder } from "../types";
+
+export function VehicleDetailPage() {
+  const { id } = useParams();
+  const { isStaff } = useAuth();
+  const { notify } = useToast();
+  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  const [orders, setOrders] = useState<WorkOrder[]>([]);
+  const [fuelLogs, setFuelLogs] = useState<FuelLog[]>([]);
+  const [odoInput, setOdoInput] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!id) return;
+    Promise.all([
+      api.get<Vehicle>(`/vehicles/${id}`),
+      api.get<WorkOrder[]>(`/work-orders?vehicle_id=${id}`),
+      api.get<FuelLog[]>(`/fuel-logs?vehicle_id=${id}`),
+    ])
+      .then(([v, o, f]) => {
+        setVehicle(v);
+        setOdoInput(String(v.odometer_km));
+        setOrders(o);
+        setFuelLogs(f);
+      })
+      .catch((err) => notify(err instanceof Error ? err.message : "Vehicle not found", "error"))
+      .finally(() => setLoading(false));
+  }, [id, notify]);
+
+  async function updateOdometer(e: FormEvent) {
+    e.preventDefault();
+    if (!vehicle) return;
+    try {
+      const updated = await api.patch<Vehicle>(`/vehicles/${vehicle.id}/odometer`, { odometer_km: Number(odoInput) });
+      setVehicle(updated);
+      notify("Odometer reading updated.");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Update failed", "error");
+    }
+  }
+
+  if (loading || !vehicle) return <LoadingSpinner label="Loading vehicle profile..." />;
+
+  const efficiencyData = fuelLogs
+    .filter((f) => f.km_per_liter !== null && f.km_per_liter !== undefined)
+    .slice()
+    .reverse()
+    .map((f) => ({ date: formatDate(f.fill_date), kmpl: f.km_per_liter }));
+
+  return (
+    <div className="space-y-6">
+      <Link to="/vehicles" className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+        <ArrowLeft className="h-3.5 w-3.5" /> Back to Fleet
+      </Link>
+
+      <PageHeader
+        title={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
+        subtitle={`${vehicle.registration_number} · VIN ${vehicle.vin} · Owner: ${vehicle.customer_name || "—"}`}
+        actions={<StatusPill status={vehicle.status} />}
+      />
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard label="Current Odometer" value={`${formatNumber(vehicle.odometer_km)} km`} icon={<Gauge className="h-5 w-5" />} tone="copper" />
+        <StatCard label="Service Visits" value={orders.length} icon={<ClipboardList className="h-5 w-5" />} />
+        <StatCard label="Fuel Type" value={humanizeStatus(vehicle.fuel_type)} subtext={humanizeStatus(vehicle.transmission)} icon={<Fuel className="h-5 w-5" />} tone="success" />
+        <StatCard label="Insurance Expiry" value={formatDate(vehicle.insurance_expiry)} subtext={`PUC: ${formatDate(vehicle.puc_expiry)}`} icon={<Gauge className="h-5 w-5" />} />
+      </div>
+
+      {isStaff && (
+        <Card>
+          <form onSubmit={updateOdometer} className="flex flex-wrap items-end gap-3">
+            <div className="w-56">
+              <span className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Log New Odometer Reading (km)</span>
+              <Input type="number" value={odoInput} onChange={(e) => setOdoInput(e.target.value)} min={vehicle.odometer_km} required />
+            </div>
+            <Button type="submit" size="md">Update Odometer</Button>
+          </form>
+        </Card>
+      )}
+
+      <div className="grid lg:grid-cols-12 gap-5">
+        <Card className="lg:col-span-6">
+          <h2 className="font-[var(--font-display)] text-base font-semibold mb-4">Service History</h2>
+          {orders.length === 0 ? (
+            <p className="text-sm text-[var(--text-muted)]">No job cards recorded yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {orders.map((o) => (
+                <div key={o.id} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-[var(--accent)]">{o.order_number}</span>
+                    <StatusPill status={o.status} />
+                  </div>
+                  <p className="text-sm mt-1">{o.complaint}</p>
+                  <div className="mt-2 flex items-center justify-between text-xs text-[var(--text-muted)]">
+                    <span>{formatDate(o.created_at)} · {formatNumber(o.odometer_in_km)} km</span>
+                    <span className="font-medium tabular-nums text-[var(--text-primary)]">{formatINR(o.estimated_total)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card className="lg:col-span-6">
+          <h2 className="font-[var(--font-display)] text-base font-semibold mb-4">Fuel Efficiency Trend (km/L)</h2>
+          {efficiencyData.length === 0 ? (
+            <p className="text-sm text-[var(--text-muted)]">Log at least two full-tank fill-ups to plot km/L efficiency.</p>
+          ) : (
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={efficiencyData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
+                  <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#94a3b8" }} />
+                  <YAxis tick={{ fontSize: 12, fill: "#94a3b8" }} unit=" km/L" />
+                  <Tooltip contentStyle={{ background: "#111723", border: "1px solid #2d3c56", borderRadius: 10, fontSize: 12 }} />
+                  <Line type="monotone" dataKey="kmpl" name="Mileage" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
