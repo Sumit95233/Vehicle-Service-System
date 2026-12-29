@@ -12,6 +12,22 @@ Full-stack automotive service center and fleet operations platform built to mana
 
 ---
 
+## Multi-Database Architecture (v2.0)
+
+Every domain runs on its own dedicated, WAL-tuned database engine (`PRAGMA journal_mode=WAL`, `busy_timeout=5000`, `foreign_keys=ON`) so concurrent reads/writes and audit telemetry never lock operational transactions. Each URL can be independently pointed to PostgreSQL in production:
+
+| Database | Env Variable | Stored Domain |
+| :--- | :--- | :--- |
+| **`identity.db`** | `IDENTITY_DATABASE_URL` | Users, RBAC accounts & customer profiles |
+| **`fleet.db`** | `FLEET_DATABASE_URL` | Vehicles, maintenance schedules, reminders & fuel logs |
+| **`workshop.db`** | `WORKSHOP_DATABASE_URL` | Service catalog, workshop bays, spare parts & work orders |
+| **`billing.db`** | `BILLING_DATABASE_URL` | GST tax invoices (CGST/SGST) & payment ledger |
+| **`telemetry.db`** | `TELEMETRY_DATABASE_URL` | Immutable audit trail isolated from business writes |
+
+Inspect live latency, WAL mode, disk size, and per-table row counts at `GET /api/v1/system/databases` or inside the **Dashboard** and **Analytics & DBs** views.
+
+---
+
 ## Core Features
 
 - **Role-Based Access Control (RBAC)** — Secure bcrypt + JWT auth with `admin`, `advisor`, `mechanic`, and `customer` scopes.
