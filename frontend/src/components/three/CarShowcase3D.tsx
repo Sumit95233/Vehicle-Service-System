@@ -7,6 +7,7 @@ import { RotateCw, ScanLine, Waves } from "lucide-react";
 import { createStudioEnvironment } from "./createStudioEnvironment";
 import { buildGalleryStudio } from "./showroomProps";
 import { LIQUID_SHEEN_FRAGMENT, LIQUID_SHEEN_VERTEX } from "./liquidShaders";
+import { createCarbonFiberMaps, createLightSpillTexture, createMetallicFlakeMaps } from "./proceduralTextures";
 import { cn } from "../../lib/format";
 
 export interface BmwPaint {
@@ -203,7 +204,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = showroomMode ? 1.16 : 1.08;
+    renderer.toneMappingExposure = showroomMode ? 1.22 : 1.14;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -215,7 +216,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
 
     const studioEnv = createStudioEnvironment(renderer);
     scene.environment = studioEnv.texture;
-    scene.environmentIntensity = showroomMode ? 1.24 : 1.12;
+    scene.environmentIntensity = showroomMode ? 1.38 : 1.24;
 
     // Position car left-of-center on desktop /login; center cleanly & pull back on portrait/mobile/tablet!
     const stageShiftX = showroomMode ? -0.68 : 0;
@@ -253,7 +254,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     controls.enablePan = false;
     controls.minDistance = showroomMode ? 3.8 : 2.9;
     controls.maxDistance = showroomMode ? 13.5 : 9.5;
-    controls.minPolarAngle = 0.24;
+    controls.minPolarAngle = 0.36;
     controls.maxPolarAngle = Math.PI / 2 - 0.035;
     controls.target.copy(defaultTarget);
     controls.autoRotate = showroomMode ? false : stateRef.current.autoOrbit;
@@ -323,8 +324,19 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     // Photographic studio lighting rig (calibrated neutral-warm key + cool fill + rim)
     scene.add(new THREE.HemisphereLight(0xd8e4f2, 0x090d14, 0.68));
 
-    const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.85);
+    const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.95);
     keyLight.position.set(stageShiftX + 5.5, 9.5, 6.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 26;
+    const sc = 4.2;
+    keyLight.shadow.camera.left = -sc;
+    keyLight.shadow.camera.right = sc;
+    keyLight.shadow.camera.top = sc;
+    keyLight.shadow.camera.bottom = -sc;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.025;
     scene.add(keyLight);
 
     const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.85);
@@ -346,6 +358,10 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     // Feathered contact shadow textures (reused & disposed cleanly)
     const bodyShadowTex = createSoftEllipseTexture(0.88, 0.56, 0.54);
     const tireShadowTex = createSoftEllipseTexture(0.95, 0.45, 0.64);
+    const headSpillTex = createLightSpillTexture("218, 236, 255", 0.24);
+    const tailSpillTex = createLightSpillTexture("225, 38, 38", 0.20);
+    const flakeMaps = createMetallicFlakeMaps(maxAniso);
+    const carbonMaps = createCarbonFiberMaps(maxAniso);
     const extraDisposables: (THREE.BufferGeometry | THREE.Material)[] = [mirrorGeo, sheenGeo, sheenMat];
 
     // Subtle translucent diagnostic laser scan gate (toggled via Scan button)
@@ -395,7 +411,8 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
           mat.metalness = p.metalness;
           mat.roughness = p.roughness;
           mat.clearcoat = p.clearcoat;
-          mat.clearcoatRoughness = p.id === "portimao" ? 0.26 : 0.04;
+          mat.clearcoatRoughness = p.id === "portimao" ? 0.24 : 0.032;
+          mat.iridescence = p.id === "iom_green" || p.id === "toronto" ? 0.16 : p.id === "portimao" ? 0.08 : 0.05;
           mat.needsUpdate = true;
         }
       }
@@ -437,12 +454,18 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
               const phys = new THREE.MeshPhysicalMaterial({
                 color: m.color.clone(),
                 map: m.map,
-                metalness: 0.72,
+                normalMap: flakeMaps.normalMap,
+                normalScale: new THREE.Vector2(0.06, 0.06),
+                roughnessMap: flakeMaps.roughnessMap,
+                metalness: 0.74,
                 roughness: 0.20,
                 clearcoat: 1.0,
-                clearcoatRoughness: 0.04,
+                clearcoatRoughness: 0.032,
+                iridescence: 0.14,
+                iridescenceIOR: 1.38,
+                specularIntensity: 1.0,
                 reflectivity: 1.0,
-                envMapIntensity: 1.45,
+                envMapIntensity: 1.5,
               });
               phys.name = m.name;
               origBody.set(phys, { color: m.color.clone(), map: m.map });
@@ -583,13 +606,28 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
               return m;
             }
 
-            // 14. Dry carbon / matte black kidney grille, splitter, mirror caps, pillars
-            if (name.includes("black") || name.includes("pillar") || name.includes("piggrill") || name.includes("ff41")) {
-              if (name.includes("ff41") || name.includes("piggrill")) {
-                m.color.set(0x1c2028);
-              }
-              m.metalness = 0.24;
-              m.roughness = 0.56;
+            // 14. Dry 2x2 twill carbon fiber (splitter, mirror caps, pillars, diffuser trim)
+            if (name.includes("black") || name.includes("pillar") || name.includes("ff41")) {
+              const carbon = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                map: carbonMaps.map,
+                bumpMap: carbonMaps.bumpMap,
+                bumpScale: 0.008,
+                metalness: 0.28,
+                roughness: 0.40,
+                clearcoat: 0.55,
+                clearcoatRoughness: 0.22,
+                envMapIntensity: 0.72,
+              });
+              carbon.name = m.name;
+              return carbon;
+            }
+
+            // 15. Matte black kidney grille mesh
+            if (name.includes("piggrill")) {
+              m.color.set(0x1a1e24);
+              m.metalness = 0.30;
+              m.roughness = 0.54;
               m.envMapIntensity = 0.48;
               m.needsUpdate = true;
               return m;
@@ -609,6 +647,11 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
             return m;
           });
           obj.material = Array.isArray(obj.material) ? upgraded : upgraded[0];
+          const primaryMat = upgraded[0];
+          if (!(primaryMat instanceof THREE.MeshPhysicalMaterial && primaryMat.transparent)) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
         });
 
         // Seat wheels flush at exact y = 0
@@ -641,6 +684,41 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
           patch.position.copy(pt);
           carPivot.add(patch);
         }
+
+        // Dynamic headlight & taillight wet-floor light spill pools derived directly from GLB light meshes
+        carPivot.updateMatrixWorld(true);
+        const invPivot = new THREE.Matrix4().copy(carPivot.matrixWorld).invert();
+        const addLightSpill = (matchName: string, tex: THREE.CanvasTexture, radiusX: number, radiusZ: number, pushOut: number) => {
+          const localBox = new THREE.Box3();
+          const tmpBox = new THREE.Box3();
+          model.traverse((obj) => {
+            if (!(obj instanceof THREE.Mesh)) return;
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            if (!mats.some((mm) => (mm.name || "").toLowerCase().includes(matchName))) return;
+            obj.geometry.computeBoundingBox();
+            if (!obj.geometry.boundingBox) return;
+            tmpBox.copy(obj.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(invPivot, obj.matrixWorld));
+            localBox.union(tmpBox);
+          });
+          if (localBox.isEmpty()) return;
+          const c = new THREE.Vector3();
+          localBox.getCenter(c);
+          const dir = c.clone().setY(0).normalize();
+          const spillGeo = new THREE.PlaneGeometry(radiusX, radiusZ);
+          const spillMat = new THREE.MeshBasicMaterial({
+            map: tex,
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          });
+          const spill = new THREE.Mesh(spillGeo, spillMat);
+          spill.rotation.x = -Math.PI / 2;
+          spill.position.set(c.x + dir.x * pushOut, 0.007, c.z + dir.z * pushOut);
+          carPivot.add(spill);
+          extraDisposables.push(spillGeo, spillMat);
+        };
+        addLightSpill("meshesled111mtl", headSpillTex, 3.6, 3.0, 0.85);
+        addLightSpill("meshesredlight1mtl", tailSpillTex, 3.2, 2.8, 0.65);
 
         applyPaint(stateRef.current.paint);
         setLoadProgress(100);
@@ -720,6 +798,10 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
       studioEnv.dispose();
       bodyShadowTex.dispose();
       tireShadowTex.dispose();
+      headSpillTex.dispose();
+      tailSpillTex.dispose();
+      flakeMaps.dispose();
+      carbonMaps.dispose();
       extraDisposables.forEach((d) => d.dispose());
       renderer.dispose();
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
