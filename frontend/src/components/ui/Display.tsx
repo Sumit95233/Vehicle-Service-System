@@ -79,7 +79,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
         <h1 className="font-[var(--font-display)] text-2xl font-bold tracking-tight text-[var(--text-primary)]">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-[var(--text-muted)]">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
     </div>
   );
 }

@@ -33,10 +33,14 @@ export function formatDateTime(value?: string | null): string {
   return d.toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
+const ACRONYMS = new Set(["ev", "cng", "gst", "ac", "db", "rbac", "pdf", "suv", "obd", "abs", "wal", "upi", "emi"]);
+
 export function humanizeStatus(status: string): string {
   return status
     .replace(/_/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+    .split(" ")
+    .map((word) => (ACRONYMS.has(word.toLowerCase()) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(" ");
 }
 
 export function statusBadgeVariant(status: string): "success" | "warning" | "danger" | "info" | "neutral" | "copper" {

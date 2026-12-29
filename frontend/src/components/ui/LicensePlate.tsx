@@ -3,7 +3,7 @@ import { cn } from "../../lib/format";
 export function LicensePlate({ plate, size = "sm", className }: { plate?: string | null; size?: "xs" | "sm" | "md"; className?: string }) {
   if (!plate) return null;
   return (
-    <span className={cn("hsrp-plate whitespace-nowrap select-all", className)}>
+    <span className={cn("hsrp-plate shrink-0 whitespace-nowrap select-all", className)}>
       <span className="hsrp-band">
         <span className="h-1 w-1 rounded-full bg-amber-300 mb-[1px]" />
         IND

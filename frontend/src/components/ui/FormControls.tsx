@@ -11,11 +11,11 @@ export function Button({ variant = "primary", size = "md", className, type = "bu
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-all active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer",
         size === "sm" && "px-3 py-1.5 text-xs",
         size === "md" && "px-4 py-2 text-sm",
         size === "lg" && "px-5 py-2.5 text-sm",
-        variant === "primary" && "bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] shadow-sm",
+        variant === "primary" && "bg-gradient-to-r from-cyan-600 via-teal-600 to-emerald-600 text-white hover:brightness-110 shadow-[0_6px_18px_-8px_rgba(6,182,212,0.55)]",
         variant === "secondary" && "border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
         variant === "ghost" && "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
         variant === "danger" && "bg-rose-600 text-white hover:bg-rose-700",
