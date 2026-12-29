@@ -164,10 +164,10 @@ export function WorkOrdersPage() {
         actions={
           <>
             <div className="flex rounded-lg border border-[var(--border-color)] overflow-hidden">
-              <button onClick={() => setViewMode("kanban")} className={`px-2.5 py-1.5 text-xs cursor-pointer ${viewMode === "kanban" ? "bg-[var(--accent)] text-white" : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"}`}>
+              <button onClick={() => setViewMode("kanban")} className={`px-2.5 py-1.5 text-xs cursor-pointer ${viewMode === "kanban" ? "bg-gradient-to-r from-cyan-600 to-emerald-600 text-white" : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"}`}>
                 <LayoutGrid className="h-4 w-4" />
               </button>
-              <button onClick={() => setViewMode("list")} className={`px-2.5 py-1.5 text-xs cursor-pointer ${viewMode === "list" ? "bg-[var(--accent)] text-white" : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"}`}>
+              <button onClick={() => setViewMode("list")} className={`px-2.5 py-1.5 text-xs cursor-pointer ${viewMode === "list" ? "bg-gradient-to-r from-cyan-600 to-emerald-600 text-white" : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"}`}>
                 <List className="h-4 w-4" />
               </button>
             </div>
