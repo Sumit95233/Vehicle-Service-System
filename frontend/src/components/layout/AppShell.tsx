@@ -9,6 +9,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { api } from "../../lib/api";
 import { cn, humanizeStatus } from "../../lib/format";
 import { CommandPalette } from "./CommandPalette";
+import { FluidBackdrop } from "../ui/FluidBackdrop";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -126,7 +127,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex relative">
+      <FluidBackdrop />
       <aside className="no-print hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col border-r border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-md sticky top-0 h-screen">
         {sidebarContent}
       </aside>
