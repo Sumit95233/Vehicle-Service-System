@@ -207,7 +207,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     renderer.toneMappingExposure = showroomMode ? 1.22 : 1.14;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -339,11 +339,11 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     keyLight.shadow.normalBias = 0.025;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.85);
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 1.05);
     fillLight.position.set(stageShiftX - 6.5, 4.8, -5.0);
     scene.add(fillLight);
 
-    const accentRim = new THREE.DirectionalLight(0xcfe9f8, 0.82);
+    const accentRim = new THREE.DirectionalLight(0xdbeefe, 1.05);
     accentRim.position.set(stageShiftX - 5.2, 3.0, 5.8);
     scene.add(accentRim);
 
@@ -465,7 +465,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
                 iridescenceIOR: 1.38,
                 specularIntensity: 1.0,
                 reflectivity: 1.0,
-                envMapIntensity: 1.5,
+                envMapIntensity: 1.62,
               });
               phys.name = m.name;
               origBody.set(phys, { color: m.color.clone(), map: m.map });
