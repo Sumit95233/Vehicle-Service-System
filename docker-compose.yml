@@ -9,7 +9,11 @@ services:
     environment:
       - ENVIRONMENT=production
       - SECRET_KEY=${SECRET_KEY:-change-me-in-production-autopulse-key}
-      - DATABASE_URL=sqlite:///./data/autopulse.db
+      - IDENTITY_DATABASE_URL=sqlite:///./data/identity.db
+      - FLEET_DATABASE_URL=sqlite:///./data/fleet.db
+      - WORKSHOP_DATABASE_URL=sqlite:///./data/workshop.db
+      - BILLING_DATABASE_URL=sqlite:///./data/billing.db
+      - TELEMETRY_DATABASE_URL=sqlite:///./data/telemetry.db
       - CORS_ORIGINS=http://localhost,http://localhost:8080,http://localhost:5173
       - SEED_DEMO_DATA=true
     volumes:
