@@ -238,10 +238,8 @@ export function buildFuturisticShowroom(accentHex: string, includeArchitecture: 
 
     // Curved structural side columns with glowing cyan vertical light strips
     for (const [x, z, rotY] of [
-      [-6.8, -4.2, 0.45],
-      [6.4, -4.4, -0.5],
-      [-8.5, 0.5, 1.2],
-      [8.2, 0.2, -1.2],
+      [-6.4, -5.2, 0.35],
+      [5.8, -5.2, -0.35],
     ] as [number, number, number][]) {
       const col = new THREE.Group();
       const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.75, 5.6, 0.55), steelMat);
