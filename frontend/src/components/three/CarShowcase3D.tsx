@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -23,7 +24,7 @@ export function CarShowcase3D({
   defaultPaletteId = "copper",
   showControls = true,
   defaultBoost = false,
-  defaultScan = true,
+  defaultScan = false,
   plateBadge,
 }: CarShowcase3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -46,10 +47,7 @@ export function CarShowcase3D({
   useEffect(() => {
     const id = window.setInterval(() => {
       const target = stateRef.current.boost ? 226 : 118;
-      setSpeedKmh((prev) => {
-        const next = prev + (target - prev) * 0.25 + (Math.random() - 0.5) * 4;
-        return Math.round(next);
-      });
+      setSpeedKmh((prev) => Math.round(prev + (target - prev) * 0.25 + (Math.random() - 0.5) * 4));
     }, 180);
     return () => window.clearInterval(id);
   }, []);
@@ -71,66 +69,76 @@ export function CarShowcase3D({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 0.98;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x060910);
-    scene.fog = new THREE.FogExp2(0x060910, 0.042);
+    scene.background = new THREE.Color(0x070a11);
+    scene.fog = new THREE.FogExp2(0x070a11, 0.036);
 
-    const camera = new THREE.PerspectiveCamera(compact ? 38 : 36, width / height, 0.1, 100);
-    camera.position.set(5.4, 2.25, 4.9);
-    camera.lookAt(0, 0.65, 0);
+    // Studio PMREM reflections so metallic car paint & glass gleam crisply
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envTarget.texture;
+    scene.environmentIntensity = 0.65;
 
-    // HDR Bloom Post-Processing
+    const camera = new THREE.PerspectiveCamera(compact ? 36 : 34, width / height, 0.1, 100);
+    camera.position.set(5.2, 2.0, 4.4);
+    camera.lookAt(0, 0.68, 0);
+
+    // Surgical HDR Bloom (gentle, zero whiteout!)
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.55, 0.45, 0.72);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.22, 0.32, 0.94);
     composer.addPass(bloomPass);
 
-    // Studio & Rim Lighting
-    scene.add(new THREE.HemisphereLight(0x8bb8e8, 0x161215, 1.05));
-    const keyLight = new THREE.DirectionalLight(0xfff1e0, 2.8);
-    keyLight.position.set(6, 9, 6);
+    // Crisp Automotive Studio Softbox Lighting
+    scene.add(new THREE.HemisphereLight(0xc2d8f2, 0x16141a, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xfff5ea, 2.4);
+    keyLight.position.set(7, 10, 6);
     scene.add(keyLight);
 
-    const rimLightCopper = new THREE.DirectionalLight(0xff7b3a, 2.4);
+    const topStrip = new THREE.DirectionalLight(0xffffff, 1.3);
+    topStrip.position.set(0, 12, 0);
+    scene.add(topStrip);
+
+    const rimLightCopper = new THREE.DirectionalLight(0xff8244, 1.6);
     rimLightCopper.position.set(-7, 4, -5);
     scene.add(rimLightCopper);
 
-    const rimLightCyan = new THREE.DirectionalLight(0x38bdf8, 1.8);
-    rimLightCyan.position.set(4, 3, -7);
+    const rimLightCyan = new THREE.DirectionalLight(0x38bdf8, 1.35);
+    rimLightCyan.position.set(5, 3, -7);
     scene.add(rimLightCyan);
 
-    const headPool = new THREE.PointLight(0xd9f2ff, 8, 14);
-    headPool.position.set(4.5, 0.9, 0);
+    const headPool = new THREE.PointLight(0xd9f2ff, 2.2, 9);
+    headPool.position.set(4.1, 0.75, 0);
     scene.add(headPool);
 
-    const tailPool = new THREE.PointLight(0xff3b1f, 5, 9);
-    tailPool.position.set(-3.8, 0.85, 0);
+    const tailPool = new THREE.PointLight(0xff3b1f, 1.5, 6);
+    tailPool.position.set(-3.4, 0.75, 0);
     scene.add(tailPool);
 
-    // Glossy Dark Asphalt Floor
+    // Glossy Dark Showroom Highway
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(80, 48),
-      new THREE.MeshStandardMaterial({ color: 0x070a12, metalness: 0.72, roughness: 0.28 })
+      new THREE.MeshStandardMaterial({ color: 0x090d16, metalness: 0.62, roughness: 0.26 })
     );
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    // Scrolling Perspective Highway Grid
+    // Subtle Scrolling Perspective Grid
     const gridHelper = new THREE.GridHelper(60, 40, 0xec7d47, 0x1e293b);
     gridHelper.position.y = 0.008;
     const gridMats = Array.isArray(gridHelper.material) ? gridHelper.material : [gridHelper.material];
-    gridMats.forEach((m) => { m.transparent = true; m.opacity = 0.34; });
+    gridMats.forEach((m) => { m.transparent = true; m.opacity = 0.24; });
     scene.add(gridHelper);
 
     // Moving glowing highway lane stripes
     const laneStripes: THREE.Mesh[] = [];
-    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xff8c42, transparent: true, opacity: 0.65 });
-    const stripeGeo = new THREE.PlaneGeometry(1.8, 0.11);
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xff8c42, transparent: true, opacity: 0.45 });
+    const stripeGeo = new THREE.PlaneGeometry(1.75, 0.09);
     for (let i = 0; i < 12; i++) {
-      for (const z of [-2.35, 2.35]) {
+      for (const z of [-2.3, 2.3]) {
         const s = new THREE.Mesh(stripeGeo, stripeMat);
         s.rotation.x = -Math.PI / 2;
         s.position.set(-18 + i * 3.4, 0.015, z);
@@ -139,37 +147,37 @@ export function CarShowcase3D({
       }
     }
 
-    // Passing roadside light pylons (sense of motion!)
+    // Sleek passing side pylons
     const pylons: THREE.Group[] = [];
-    const pylonBodyMat = new THREE.MeshStandardMaterial({ color: 0x121826, metalness: 0.7, roughness: 0.3 });
-    const pylonGlowMat = new THREE.MeshBasicMaterial({ color: 0xff7b3a, toneMapped: false });
-    const pylonCyanMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, toneMapped: false });
+    const pylonBodyMat = new THREE.MeshStandardMaterial({ color: 0x141b29, metalness: 0.65, roughness: 0.35 });
+    const pylonGlowMat = new THREE.MeshBasicMaterial({ color: 0xf08a56 });
+    const pylonCyanMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
     for (let i = 0; i < 8; i++) {
       for (const zSide of [-1, 1]) {
         const pylon = new THREE.Group();
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.9, 0.14), pylonBodyMat);
-        post.position.y = 0.95;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.75, 0.12), pylonBodyMat);
+        post.position.y = 0.875;
         pylon.add(post);
         const strip = new THREE.Mesh(
-          new THREE.BoxGeometry(0.06, 1.35, 0.06),
+          new THREE.BoxGeometry(0.04, 1.15, 0.04),
           zSide === 1 ? pylonGlowMat : pylonCyanMat
         );
-        strip.position.set(0, 1.1, zSide * -0.07);
+        strip.position.set(0, 1.0, zSide * -0.065);
         pylon.add(strip);
-        pylon.position.set(-20 + i * 6, 0, zSide * 4.4);
+        pylon.position.set(-20 + i * 6, 0, zSide * 4.5);
         scene.add(pylon);
         pylons.push(pylon);
       }
     }
 
-    // Wind-tunnel speed streaks flying past the car
-    const streakCount = 70;
+    // Wind-tunnel speed streaks
+    const streakCount = 64;
     const streakPositions = new Float32Array(streakCount * 6);
     for (let i = 0; i < streakCount; i++) {
       const x = (Math.random() - 0.5) * 28;
-      const y = 0.25 + Math.random() * 2.8;
-      const z = (Math.random() > 0.5 ? 1 : -1) * (1.55 + Math.random() * 4.2);
-      const len = 0.9 + Math.random() * 1.9;
+      const y = 0.25 + Math.random() * 2.6;
+      const z = (Math.random() > 0.5 ? 1 : -1) * (1.7 + Math.random() * 4.2);
+      const len = 0.9 + Math.random() * 1.8;
       streakPositions[i * 6] = x;
       streakPositions[i * 6 + 1] = y;
       streakPositions[i * 6 + 2] = z;
@@ -179,44 +187,44 @@ export function CarShowcase3D({
     }
     const streakGeo = new THREE.BufferGeometry();
     streakGeo.setAttribute("position", new THREE.BufferAttribute(streakPositions, 3));
-    const streakMat = new THREE.LineBasicMaterial({ color: 0xffb38a, transparent: true, opacity: 0.35 });
+    const streakMat = new THREE.LineBasicMaterial({ color: 0xffb38a, transparent: true, opacity: 0.28 });
     const streaks = new THREE.LineSegments(streakGeo, streakMat);
     scene.add(streaks);
 
-    // Build sculpted 3D GT sports car
+    // Sculpted 3D GT Sports Car
     const car = buildSportsCar(stateRef.current.palette);
     applyPaletteRef.current = car.applyPalette;
     scene.add(car.root);
 
-    // Holographic Diagnostic Laser Scan Ring
+    // HOLLOW Holographic Laser Diagnostic Scan Frame (4 thin edges — never blocks the car!)
     const scanGroup = new THREE.Group();
-    const scanFrameMat = new THREE.MeshBasicMaterial({
+    const scanLaserMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
-      toneMapped: false,
+      opacity: 0.72,
     });
-    const scanRing = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.85, 2.55), scanFrameMat);
-    scanRing.position.y = 0.95;
-    scanGroup.add(scanRing);
-    const scanBarTop = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 2.65), scanFrameMat);
-    scanBarTop.position.y = 1.86;
-    scanGroup.add(scanBarTop);
-    const scanPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.5, 1.8),
+    const postGeo = new THREE.BoxGeometry(0.032, 1.72, 0.032);
+    const leftPost = new THREE.Mesh(postGeo, scanLaserMat);
+    leftPost.position.set(0, 0.88, 1.24);
+    const rightPost = new THREE.Mesh(postGeo, scanLaserMat);
+    rightPost.position.set(0, 0.88, -1.24);
+    const topBeam = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.032, 2.52), scanLaserMat);
+    topBeam.position.set(0, 1.74, 0);
+    const floorBeam = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.015, 2.52), scanLaserMat);
+    floorBeam.position.set(0, 0.025, 0);
+    const scanVeil = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.44, 1.68),
       new THREE.MeshBasicMaterial({
         color: 0x38bdf8,
         transparent: true,
-        opacity: 0.1,
+        opacity: 0.045,
         side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
     );
-    scanPlane.rotation.y = Math.PI / 2;
-    scanPlane.position.y = 0.95;
-    scanGroup.add(scanPlane);
+    scanVeil.rotation.y = Math.PI / 2;
+    scanVeil.position.y = 0.88;
+    scanGroup.add(leftPost, rightPost, topBeam, floorBeam, scanVeil);
     scene.add(scanGroup);
 
     // Interactive Drag-to-Orbit + Mouse Parallax
@@ -224,8 +232,8 @@ export function CarShowcase3D({
     let pointerY = 0;
     let dragging = false;
     let lastDragX = 0;
-    let orbitYaw = 0.72;
-    let targetYaw = 0.72;
+    let orbitYaw = 0.68;
+    let targetYaw = 0.68;
 
     const onPointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
@@ -236,17 +244,13 @@ export function CarShowcase3D({
         lastDragX = e.clientX;
       }
     };
-    const onPointerDown = (e: PointerEvent) => {
-      dragging = true;
-      lastDragX = e.clientX;
-    };
+    const onPointerDown = (e: PointerEvent) => { dragging = true; lastDragX = e.clientX; };
     const onPointerUp = () => { dragging = false; };
 
     container.addEventListener("pointermove", onPointerMove);
     container.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointerup", onPointerUp);
 
-    // Responsive ResizeObserver
     const resizeObserver = new ResizeObserver(() => {
       const w = container.clientWidth || 640;
       const h = container.clientHeight || 400;
@@ -258,7 +262,6 @@ export function CarShowcase3D({
     });
     resizeObserver.observe(container);
 
-    // 60 FPS Animation Loop
     let rafId = 0;
     const clock = new THREE.Clock();
     let roadOffset = 0;
@@ -272,7 +275,6 @@ export function CarShowcase3D({
       const worldSpeed = isBoost ? 22 : 11;
       roadOffset = (roadOffset + worldSpeed * dt) % 1.5;
 
-      // Scroll road grid backward (car drives forward along +X!)
       gridHelper.position.x = -roadOffset;
       for (const s of laneStripes) {
         s.position.x -= worldSpeed * dt;
@@ -283,57 +285,47 @@ export function CarShowcase3D({
         if (pylon.position.x < -22) pylon.position.x += 48;
       }
 
-      // Wind-tunnel speed streaks
       const posArr = streakGeo.attributes.position.array as Float32Array;
       for (let i = 0; i < streakCount; i++) {
-        const move = worldSpeed * (isBoost ? 1.8 : 1.1) * dt;
+        const move = worldSpeed * (isBoost ? 1.8 : 1.05) * dt;
         posArr[i * 6] -= move;
         posArr[i * 6 + 3] -= move;
         if (posArr[i * 6 + 3] < -14) {
-          const shift = 28;
-          posArr[i * 6] += shift;
-          posArr[i * 6 + 3] += shift;
+          posArr[i * 6] += 28;
+          posArr[i * 6 + 3] += 28;
         }
       }
       streakGeo.attributes.position.needsUpdate = true;
-      streakMat.opacity = isBoost ? 0.62 : 0.28;
+      streakMat.opacity = isBoost ? 0.5 : 0.22;
 
-      // Spin all 4 wheels forward (-Z rotation for +X forward travel)
       const wheelAngularSpeed = worldSpeed / 0.39;
-      for (const w of car.wheels) {
-        w.rotation.z -= wheelAngularSpeed * dt;
-      }
+      for (const w of car.wheels) w.rotation.z -= wheelAngularSpeed * dt;
 
-      // Subtle suspension bounce, pitch & boost squat
-      const bounce = Math.sin(elapsed * (isBoost ? 14 : 8.5)) * (isBoost ? 0.018 : 0.01);
-      car.bodyGroup.position.y = bounce;
-      car.bodyGroup.rotation.z = THREE.MathUtils.lerp(car.bodyGroup.rotation.z, isBoost ? 0.016 : 0.0, 0.08);
-      car.bodyGroup.rotation.x = Math.sin(elapsed * 2.2) * 0.008;
+      car.bodyGroup.position.y = Math.sin(elapsed * (isBoost ? 14 : 8.5)) * (isBoost ? 0.015 : 0.008);
+      car.bodyGroup.rotation.z = THREE.MathUtils.lerp(car.bodyGroup.rotation.z, isBoost ? 0.014 : 0.0, 0.08);
+      car.bodyGroup.rotation.x = Math.sin(elapsed * 2.2) * 0.006;
 
-      // Underglow & bloom pulse in boost mode
-      car.underglowMaterial.opacity = (isBoost ? 0.52 : 0.32) + Math.sin(elapsed * 5) * 0.05;
-      car.headlightBeamMaterials.forEach((m) => { m.opacity = isBoost ? 0.21 : 0.13; });
-      bloomPass.strength = THREE.MathUtils.lerp(bloomPass.strength, isBoost ? 0.78 : 0.52, 0.06);
+      car.underglowMaterial.opacity = (isBoost ? 0.3 : 0.16) + Math.sin(elapsed * 5) * 0.03;
+      car.headlightBeamMaterials.forEach((m) => { m.opacity = isBoost ? 0.085 : 0.048; });
+      bloomPass.strength = THREE.MathUtils.lerp(bloomPass.strength, isBoost ? 0.34 : 0.2, 0.06);
 
-      // Holographic diagnostic scanner sweep
       scanGroup.visible = isScan;
       if (isScan) {
-        scanGroup.position.x = Math.sin(elapsed * 1.4) * 2.45;
+        scanGroup.position.x = Math.sin(elapsed * 1.35) * 2.35;
       }
 
-      // Smooth cinematic orbit + gentle auto-showcase drift + mouse parallax
       if (!dragging) {
-        targetYaw += Math.sin(elapsed * 0.28) * 0.0005;
+        targetYaw += Math.sin(elapsed * 0.25) * 0.00045;
       }
-      orbitYaw = THREE.MathUtils.lerp(orbitYaw, targetYaw + pointerX * 0.18, 0.045);
-      const radius = compact ? 6.6 : 7.0;
-      const elevation = (compact ? 2.1 : 2.25) + pointerY * -0.35;
+      orbitYaw = THREE.MathUtils.lerp(orbitYaw, targetYaw + pointerX * 0.16, 0.045);
+      const radius = compact ? 6.1 : 6.4;
+      const elevation = (compact ? 1.9 : 2.05) + pointerY * -0.32;
       camera.position.set(
-        Math.sin(orbitYaw) * radius + 0.35,
-        THREE.MathUtils.clamp(elevation, 1.15, 3.6),
+        Math.sin(orbitYaw) * radius + 0.25,
+        THREE.MathUtils.clamp(elevation, 1.1, 3.4),
         Math.cos(orbitYaw) * radius
       );
-      camera.lookAt(0, 0.7, 0);
+      camera.lookAt(0, 0.68, 0);
 
       composer.render();
     };
@@ -345,11 +337,11 @@ export function CarShowcase3D({
       container.removeEventListener("pointermove", onPointerMove);
       container.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
+      envTarget.dispose();
+      pmrem.dispose();
       composer.dispose();
       renderer.dispose();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
-      }
+      if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
     };
   }, [compact]);
 
@@ -365,7 +357,6 @@ export function CarShowcase3D({
     <div className={cn("relative overflow-hidden select-none cursor-grab active:cursor-grabbing", className)}>
       <div ref={containerRef} className="absolute inset-0 w-full h-full" />
 
-      {/* Top HUD Readout */}
       <div className="pointer-events-none absolute top-3.5 left-3.5 right-3.5 flex items-start justify-between gap-2 z-10">
         <div className="flex flex-wrap items-center gap-2">
           <div className="rounded-xl border border-white/15 bg-[#090d16]/75 backdrop-blur-md px-3 py-1.5 flex items-baseline gap-1.5">
@@ -383,7 +374,6 @@ export function CarShowcase3D({
         </div>
       </div>
 
-      {/* Bottom Interactive Controls */}
       {showControls && (
         <div className="absolute bottom-3.5 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2 z-10">
           <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-[#090d16]/75 backdrop-blur-md p-1">
@@ -409,7 +399,7 @@ export function CarShowcase3D({
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md transition-all cursor-pointer",
                 scanActive
-                  ? "border-sky-400/50 bg-sky-500/25 text-sky-200 shadow-[0_0_16px_rgba(56,189,248,0.28)]"
+                  ? "border-sky-400/50 bg-sky-500/25 text-sky-200 shadow-[0_0_14px_rgba(56,189,248,0.28)]"
                   : "border-white/15 bg-[#090d16]/75 text-slate-300 hover:border-white/30"
               )}
             >
@@ -421,7 +411,7 @@ export function CarShowcase3D({
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md transition-all cursor-pointer",
                 boost
-                  ? "border-orange-400/60 bg-orange-500/30 text-orange-100 shadow-[0_0_20px_rgba(236,125,71,0.45)]"
+                  ? "border-orange-400/60 bg-orange-500/30 text-orange-100 shadow-[0_0_18px_rgba(236,125,71,0.4)]"
                   : "border-white/15 bg-[#090d16]/75 text-slate-300 hover:border-white/30"
               )}
             >
