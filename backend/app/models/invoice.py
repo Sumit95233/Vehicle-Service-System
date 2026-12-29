@@ -4,7 +4,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import Date, DateTime, Enum, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import BillingBase
 
 
 class InvoiceStatus(str, enum.Enum):
@@ -21,13 +21,14 @@ class PaymentMethod(str, enum.Enum):
     BANK_TRANSFER = "bank_transfer"
 
 
-class Invoice(Base):
+class Invoice(BillingBase):
     __tablename__ = "invoices"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     invoice_number: Mapped[str] = mapped_column(String(32), unique=True, index=True, nullable=False)
-    work_order_id: Mapped[int] = mapped_column(ForeignKey("work_orders.id", ondelete="RESTRICT"), unique=True, nullable=False)
-    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="RESTRICT"), nullable=False, index=True)
+    # Logical cross-DB references (workshop.db -> work_orders.id, identity.db -> customers.id)
+    work_order_id: Mapped[int] = mapped_column(Integer, unique=True, nullable=False, index=True)
+    customer_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
 
     subtotal_labor: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     subtotal_parts: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
@@ -52,12 +53,10 @@ class Invoice(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
-    work_order = relationship("WorkOrder", back_populates="invoice")
-    customer = relationship("Customer", back_populates="invoices")
     payments = relationship("Payment", back_populates="invoice", cascade="all, delete-orphan")
 
 
-class Payment(Base):
+class Payment(BillingBase):
     __tablename__ = "payments"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
