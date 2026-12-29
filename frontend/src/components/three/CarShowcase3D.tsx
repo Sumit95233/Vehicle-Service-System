@@ -344,9 +344,10 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     scanVeil.rotation.y = Math.PI / 2;
     scanVeil.position.y = 0.75;
     scanGroup.add(lPost, rPost, tBar, scanVeil);
-    scanGroup.position.set(stageShiftX, 0, 0);
+    scanGroup.position.set(0, 0, 0);
     scanGroup.visible = defaultScan;
-    scene.add(scanGroup);
+    carPivot.add(scanGroup);
+    let scanAxisIsX = true;
     extraDisposables.push(scanBarMat, postGeo, tBarGeo, scanVeilGeo, scanVeilMat);
 
     const bodyMaterials: THREE.MeshPhysicalMaterial[] = [];
@@ -554,11 +555,24 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
               return m;
             }
 
-            // 13. Dry carbon / matte black kidney grille, splitter, mirror caps, pillars
-            if (name.includes("black") || name.includes("pillar") || name.includes("piggrill") || name.includes("raidiator") || name.includes("ff41")) {
+            // 13. Dark stealth radiator/intercooler mesh behind bumper ducts
+            if (name.includes("raidiator")) {
+              m.color.set(0x14181f);
+              m.metalness = 0.35;
+              m.roughness = 0.62;
+              m.envMapIntensity = 0.4;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 14. Dry carbon / matte black kidney grille, splitter, mirror caps, pillars
+            if (name.includes("black") || name.includes("pillar") || name.includes("piggrill") || name.includes("ff41")) {
+              if (name.includes("ff41") || name.includes("piggrill")) {
+                m.color.set(0x1c2028);
+              }
               m.metalness = 0.24;
-              m.roughness = 0.54;
-              m.envMapIntensity = 0.55;
+              m.roughness = 0.56;
+              m.envMapIntensity = 0.48;
               m.needsUpdate = true;
               return m;
             }
@@ -588,6 +602,8 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
         const fittedSize = new THREE.Vector3();
         fittedBox.getSize(fittedSize);
         const isXLong = fittedSize.x >= fittedSize.z;
+        scanAxisIsX = isXLong;
+        scanGroup.rotation.y = isXLong ? 0 : Math.PI / 2;
 
         const bodyAoGeo = new THREE.PlaneGeometry(isXLong ? 5.15 : 2.38, isXLong ? 2.38 : 5.15);
         const bodyAoMat = new THREE.MeshBasicMaterial({ map: bodyShadowTex, transparent: true, opacity: 0.86, depthWrite: false });
@@ -658,7 +674,8 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
 
       scanGroup.visible = isScan;
       if (isScan) {
-        scanGroup.position.x = stageShiftX + Math.sin(elapsed * 1.1) * 2.35;
+        const offset = Math.sin(elapsed * 1.05) * 2.32;
+        scanGroup.position.set(scanAxisIsX ? offset : 0, 0, scanAxisIsX ? 0 : offset);
       }
 
       controls.update();
