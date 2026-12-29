@@ -49,11 +49,11 @@ export function AnalyticsAuditPage() {
     <div className="space-y-6">
       <PageHeader title="Analytics, Multi-DB Cluster & Audit" subtitle="Monitor all five isolated domain databases, revenue drivers, technician load, and telemetry.db logs." />
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard label="Billed Revenue" value={formatINR(summary.total_revenue)} icon={<TrendingUp className="h-5 w-5" />} tone="success" />
         <StatCard label="Fleet Fuel Spend" value={formatINR(summary.fuel_spend_total)} icon={<Fuel className="h-5 w-5" />} tone="copper" />
-        <StatCard label="Active Databases" value={cluster ? `${cluster.online_count}/${cluster.total_count}` : "—"} subtext="WAL concurrent engines" icon={<Database className="h-5 w-5" />} tone="success" />
-        <StatCard label="Audit Events" value={logs.length} subtext="Isolated in telemetry.db" icon={<ShieldCheck className="h-5 w-5" />} />
+        <StatCard label="Active Databases" value={cluster ? `${cluster.online_count}/${cluster.total_count}` : "—"} subtext="WAL mode" icon={<Database className="h-5 w-5" />} tone="success" />
+        <StatCard label="Audit Events" value={logs.length} subtext="telemetry.db" icon={<ShieldCheck className="h-5 w-5" />} />
       </div>
 
       {cluster && <DatabaseClusterDetail cluster={cluster} onRefresh={loadCluster} refreshing={refreshing} />}
@@ -66,7 +66,7 @@ export function AnalyticsAuditPage() {
               <BarChart data={summary.top_services} layout="vertical" margin={{ left: 24 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 11, fill: "#8b9bb4" }} tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} />
-                <YAxis type="category" dataKey="name" width={185} tick={{ fontSize: 11, fill: "#8b9bb4" }} />
+                <YAxis type="category" dataKey="name" width={145} tick={{ fontSize: 10, fill: "#8b9bb4" }} />
                 <Tooltip contentStyle={{ background: "#0e141f", border: "1px solid rgba(148,163,184,0.22)", borderRadius: 12, fontSize: 12 }} formatter={(v: number) => formatINR(v)} />
                 <Bar dataKey="revenue" name="Revenue" fill="#22d3ee" radius={[0, 6, 6, 0]} isAnimationActive={false} />
               </BarChart>

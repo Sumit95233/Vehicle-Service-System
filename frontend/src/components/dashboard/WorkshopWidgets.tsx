@@ -54,12 +54,12 @@ export function RecentOrdersWidget({ orders }: { orders: WorkOrder[] }) {
       <div className="space-y-2.5">
         {orders.slice(0, 6).map((order) => (
           <Link key={order.id} to="/work-orders" className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)]/80 px-3.5 py-2.5 hover:border-[var(--accent)]/60 transition-all">
-            <div className="min-w-0 space-y-1">
+            <div className="flex-1 min-w-0 overflow-hidden space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[11px] font-bold text-[var(--accent)]">{order.order_number}</span>
+                <span className="font-mono text-[11px] font-bold text-[var(--accent)] whitespace-nowrap">{order.order_number}</span>
                 <LicensePlate plate={order.registration_number} size="xs" />
               </div>
-              <p className="text-xs text-[var(--text-muted)] truncate flex items-center gap-1.5"><Clock className="h-3 w-3 shrink-0" />{order.customer_name} · {order.complaint}</p>
+              <p className="text-xs text-[var(--text-muted)] flex items-center gap-1.5 min-w-0"><Clock className="h-3 w-3 shrink-0" /><span className="truncate">{order.customer_name} · {order.complaint}</span></p>
             </div>
             <div className="flex items-center gap-3 shrink-0">
               <span className="hidden sm:inline text-xs font-semibold tabular-nums text-[var(--text-primary)]">{formatINR(order.estimated_total)}</span>

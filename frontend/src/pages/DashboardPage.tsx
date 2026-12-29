@@ -68,13 +68,13 @@ export function DashboardPage() {
               Welcome back, {user?.full_name.split(" ")[0]}
             </h1>
             <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-              Interactive 3D diagnostic bay synced with your five isolated databases — drag the car, trigger laser scan, or hit Turbo Boost.
+              Interactive 3D diagnostic bay synced with your five isolated databases — drag to orbit, trigger diagnostic Scan, or toggle Fluid Ripples.
             </p>
           </div>
           {canManage && (
             <div className="relative flex flex-wrap gap-2.5">
               <Link to="/vehicles"><Button variant="secondary" size="md"><Car className="h-4 w-4" /> Fleet Registry</Button></Link>
-              <Link to="/work-orders"><Button size="md" className="btn-cyber-glow border-0"><Plus className="h-4 w-4" /> New Job Card <ArrowUpRight className="h-3.5 w-3.5" /></Button></Link>
+              <Link to="/work-orders"><Button size="md" ><Plus className="h-4 w-4" /> New Job Card <ArrowUpRight className="h-3.5 w-3.5" /></Button></Link>
             </div>
           )}
         </div>
@@ -101,7 +101,7 @@ export function DashboardPage() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, delay: 0.08 }}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4"
       >
         <StatCard label="Total Revenue" value={formatINR(summary.total_revenue)} subtext={`Avg ${formatINR(summary.avg_ticket_value)}`} icon={<IndianRupee className="h-5 w-5" />} tone="success" />
         <StatCard label="Active Orders" value={summary.active_work_orders} subtext={`${summary.completed_this_month} completed`} icon={<ClipboardList className="h-5 w-5" />} tone="copper" />
