@@ -28,30 +28,41 @@ export const LIQUID_SHEEN_FRAGMENT = /* glsl */ `
     );
   }
 
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+      v += a * noise(p);
+      p = p * 2.04 + vec2(3.1, 7.2);
+      a *= 0.5;
+    }
+    return v;
+  }
+
   void main() {
     float dist = length(vWorldPos.xz);
 
-    // Subtle dark wet-asphalt micro variation over the real-time planar mirror
-    float grain = noise(vWorldPos.xz * 2.4) * 0.04;
+    // Subtle organic wet-concrete micro-variation for genuine floor realism
+    float micro = fbm(vWorldPos.xz * 1.45);
+    float puddle = smoothstep(0.32, 0.72, micro);
 
-    // Liquid mercury concentric ripples radiating cleanly beneath the BMW M4
-    float ripplePhase = dist * 2.6 - uTime * (1.8 + uSurge * 2.8);
-    float ring = pow(clamp(sin(ripplePhase) * 0.5 + 0.5, 0.0, 1.0), 18.0);
-    float ringMask = smoothstep(2.05, 3.0, dist) * exp(-dist * 0.14);
+    // Whisper-subtle animated liquid mercury ripples when Fluid mode is ON
+    float wavePhase = dist * 3.1 - uTime * (1.8 + uSurge * 2.4);
+    float ring = pow(clamp(sin(wavePhase) * 0.5 + 0.5, 0.0, 1.0), 22.0);
+    float ringMask = smoothstep(2.1, 3.3, dist) * exp(-dist * 0.16);
 
-    // Soft glowing horizon ring framing the turntable
-    float studioRing = exp(-pow((dist - 3.35) * 9.0, 2.0)) * (0.28 + uSurge * 0.25);
+    // Deep dark concrete base tone
+    vec3 concrete = vec3(0.022, 0.027, 0.038) + micro * 0.018;
+    vec3 col = concrete;
+    col += uAccent * ring * ringMask * (0.04 + uSurge * 0.42);
 
-    // Keep the mirror crisp right near the car, fade smoothly to obsidian studio darkness outside
-    float vignette = smoothstep(4.2, 16.5, dist);
-    vec3 darkStudio = vec3(0.022, 0.028, 0.042);
+    // Fade outer floor cleanly into dark cyclorama horizon
+    float vignette = smoothstep(3.8, 13.5, dist);
 
-    vec3 col = darkStudio + grain;
-    col += uAccent * ring * ringMask * (0.42 + uSurge * 0.55);
-    col += mix(uAccent, vec3(1.0), 0.35) * studioRing;
+    // Low alpha over wet puddles lets the REAL 2048px BMW M4 reflection gleam naturally!
+    float baseAlpha = mix(0.26, 0.56, 1.0 - puddle);
+    float alpha = clamp(mix(baseAlpha, 0.99, vignette) + ring * ringMask * uSurge * 0.18, 0.0, 1.0);
 
-    // Low alpha in the center lets the crisp REAL-TIME BMW reflection shine straight through!
-    float alpha = clamp(mix(0.32, 0.98, vignette) + ring * ringMask * 0.22 + studioRing * 0.35, 0.0, 1.0);
     gl_FragColor = vec4(col, alpha);
   }
 `;
