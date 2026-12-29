@@ -102,3 +102,6 @@ npm run typecheck && npm run build
 
 ## License
 [MIT](LICENSE)
+
+## 3D Model Credits
+- **"BMW M4 Competition M Package"** (`frontend/public/models/bmw_m4.glb`) by **SRT Performance™** on Sketchfab — licensed under [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).

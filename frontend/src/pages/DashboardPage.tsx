@@ -80,13 +80,14 @@ export function DashboardPage() {
         </div>
 
         {/* Live 3D Moving Car Bay */}
-        <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[290px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#060910]">
+        <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[340px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#060910]">
           <Suspense fallback={<div className="absolute inset-0 bg-[#060910]" />}>
             <CarShowcase3D
               compact
               className="absolute inset-0 w-full h-full"
               showControls
-              defaultScan
+              defaultScan={false}
+              defaultPaletteId="iom_green"
               plateBadge={featuredOrder ? `${featuredOrder.bay_code || "BAY-01"} · ${featuredOrder.registration_number}` : "BAY-01 · LIVE"}
             />
           </Suspense>

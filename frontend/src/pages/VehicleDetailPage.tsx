@@ -52,7 +52,7 @@ export function VehicleDetailPage() {
 
   if (loading || !vehicle) return <LoadingSpinner label="Loading 3D vehicle diagnostics..." />;
 
-  const paletteId = vehicle.fuel_type === "electric" ? "sapphire" : vehicle.fuel_type === "diesel" ? "obsidian" : vehicle.fuel_type === "hybrid" ? "titanium" : "copper";
+  const paletteId = vehicle.fuel_type === "electric" ? "portimao" : vehicle.fuel_type === "diesel" ? "sapphire" : vehicle.fuel_type === "hybrid" ? "brooklyn" : "iom_green";
   const efficiencyData = fuelLogs.filter((f) => f.km_per_liter !== null && f.km_per_liter !== undefined).slice().reverse().map((f) => ({ date: formatDate(f.fill_date), kmpl: f.km_per_liter }));
 
   return (
@@ -68,12 +68,12 @@ export function VehicleDetailPage() {
       />
 
       {/* Interactive 3D Diagnostic Turntable */}
-      <div className="surface-card overflow-hidden relative h-72 sm:h-80 bg-[#060910]">
+      <div className="surface-card overflow-hidden relative h-80 sm:h-96 bg-[#060910]">
         <Suspense fallback={<div className="absolute inset-0 bg-[#060910]" />}>
           <CarShowcase3D
             className="absolute inset-0 w-full h-full"
             defaultPaletteId={paletteId}
-            defaultScan
+            defaultScan={false}
             showControls
             plateBadge={`${vehicle.registration_number} · ${vehicle.fuel_type.toUpperCase()}`}
           />
