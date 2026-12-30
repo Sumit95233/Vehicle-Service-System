@@ -130,7 +130,7 @@ export function AnalyticsAuditPage() {
                 <XAxis type="number" tick={{ fontSize: 11, fill: "var(--text-muted)" }} tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} />
                 <YAxis type="category" dataKey="name" width={145} tick={{ fontSize: 10, fill: "var(--text-muted)" }} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => formatINR(v)} />
-                <Bar dataKey="revenue" name="Revenue" fill="#22d3ee" radius={[0, 6, 6, 0]} isAnimationActive={false} />
+                <Bar dataKey="revenue" name="Revenue" fill="#d92646" radius={[0, 6, 6, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -146,8 +146,8 @@ export function AnalyticsAuditPage() {
                 <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "var(--text-muted)" }} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="active_orders" name="Active Orders" fill="#22d3ee" radius={[6, 6, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="completed_orders" name="Completed" fill="#10b981" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="active_orders" name="Active Orders" fill="#d92646" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="completed_orders" name="Completed" fill="#9ca3af" radius={[6, 6, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

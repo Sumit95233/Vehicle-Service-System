@@ -7,10 +7,10 @@ import {
 } from "recharts";
 import {
   IndianRupee, ClipboardList, Car, AlertTriangle, Warehouse, BellRing,
-  Plus, ArrowUpRight, Box, Camera, RefreshCw,
+  Plus, ArrowUpRight, RefreshCw,
 } from "lucide-react";
 import { api } from "../lib/api";
-import { cn, formatINR, humanizeStatus } from "../lib/format";
+import { formatINR, humanizeStatus } from "../lib/format";
 import { useAuth } from "../context/AuthContext";
 import { Card, StatCard } from "../components/ui/Display";
 import { Button } from "../components/ui/FormControls";
@@ -19,8 +19,8 @@ import { BayStatusWidget, RecentOrdersWidget } from "../components/dashboard/Wor
 import { DatabaseClusterRibbon } from "../components/dashboard/DatabaseClusterPanel";
 import type { DashboardSummary, DatabaseClusterStatus, ServiceBay, WorkOrder } from "../types";
 
-const CarShowcase3D = lazy(() =>
-  import("../components/three/CarShowcase3D").then((m) => ({ default: m.CarShowcase3D }))
+const JetBlackHero3D = lazy(() =>
+  import("../components/three/JetBlackHero3D").then((m) => ({ default: m.JetBlackHero3D }))
 );
 
 const TOOLTIP_STYLE = {
@@ -40,7 +40,6 @@ export function DashboardPage() {
   const [cluster, setCluster] = useState<DatabaseClusterStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [heroMode, setHeroMode] = useState<"photo" | "3d">("photo");
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -88,9 +87,9 @@ export function DashboardPage() {
 
   const statusChartData = summary.order_status_breakdown.filter((d) => d.count > 0).map((d) => ({ name: humanizeStatus(d.status), count: d.count }));
   const bayPieData = [
-    { name: "Available", value: bays.filter((b) => b.status === "available").length, color: "#10b981" },
-    { name: "Occupied", value: bays.filter((b) => b.status === "occupied").length, color: "#22d3ee" },
-    { name: "Maintenance", value: bays.filter((b) => b.status === "maintenance").length, color: "#f59e0b" },
+    { name: "Available", value: bays.filter((b) => b.status === "available").length, color: "#9ca3af" },
+    { name: "Occupied", value: bays.filter((b) => b.status === "occupied").length, color: "#d92646" },
+    { name: "Maintenance", value: bays.filter((b) => b.status === "maintenance").length, color: "#4b505c" },
   ].filter((d) => d.value > 0);
 
   const featuredOrder = orders.find((o) => o.status === "in_progress") || orders[0];
@@ -108,7 +107,7 @@ export function DashboardPage() {
         className="surface-card relative overflow-hidden p-0 grid lg:grid-cols-12"
       >
         <div className="lg:col-span-5 relative z-10 p-6 sm:p-7 flex flex-col justify-between gap-5">
-          <div className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-cyan-500/16 blur-3xl" />
+          <div className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-[#c81e3a]/16 blur-3xl" />
           <div className="relative space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-300">
               <span className="live-dot" />
@@ -118,7 +117,7 @@ export function DashboardPage() {
               Welcome back, {user?.full_name.split(" ")[0]}
             </h1>
             <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-              Manage jobs, bays, parts inventory, and GST billing across five isolated databases. Switch between real showroom view and interactive 3D bay anytime.
+              Manage jobs, bays, parts inventory, and GST billing across five isolated databases. Drag the sculpture to orbit in real time.
             </p>
           </div>
           {canManage && (
@@ -129,58 +128,14 @@ export function DashboardPage() {
           )}
         </div>
 
-        {/* Hero Vehicle Bay */}
-        <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[360px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#080a0e] overflow-hidden">
-          {heroMode === "photo" ? (
-            <>
-              <img
-                src="/images/cars/bmw-m4.jpg"
-                alt="BMW M4 Competition showroom view"
-                className="absolute inset-0 h-full w-full object-cover object-center"
-                style={{ filter: "brightness(0.76) saturate(0.78) contrast(1.06)" }}
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080a0e]/85 via-transparent to-[#080a0e]/45" />
-              <div className="absolute bottom-3.5 left-3.5 z-10 flex items-center gap-2 rounded-full border border-white/15 bg-[#080a0e]/72 backdrop-blur-xl px-3.5 py-1.5 shadow-lg">
-                <span className="font-[var(--font-display)] text-xs font-semibold text-white">BMW M4 Competition</span>
-                <span className="h-3 w-px bg-white/20" />
-                <span className="font-mono text-[10px] text-slate-300">{badgeText}</span>
-              </div>
-            </>
-          ) : (
-            <Suspense fallback={<div className="absolute inset-0 bg-[#080a0e]" />}>
-              <CarShowcase3D
-                compact
-                className="absolute inset-0 w-full h-full"
-                showControls
-                defaultScan={false}
-                defaultPaletteId="iom_green"
-                plateBadge={badgeText}
-              />
-            </Suspense>
-          )}
-
-          {/* Clean Photo / 3D switcher */}
-          <div className="absolute top-3.5 right-3.5 z-20 inline-flex items-center rounded-full border border-white/15 bg-[#080a0e]/75 backdrop-blur-xl p-1 shadow-lg">
-            <button
-              type="button"
-              onClick={() => setHeroMode("photo")}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
-                heroMode === "photo" ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
-              )}
-            >
-              <Camera className="h-3 w-3" /> Photo
-            </button>
-            <button
-              type="button"
-              onClick={() => setHeroMode("3d")}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
-                heroMode === "3d" ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
-              )}
-            >
-              <Box className="h-3 w-3" /> 3D
-            </button>
+        {/* Interactive Jet Black + Smoke Grey + Cherry Red 3D Hero */}
+        <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[340px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#050507] overflow-hidden">
+          <Suspense fallback={<div className="absolute inset-0 bg-[#050507]" />}>
+            <JetBlackHero3D compact className="absolute inset-0 w-full h-full" defaultFinishId="obsidian" />
+          </Suspense>
+          <div className="pointer-events-none absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#0b0b0f]/75 backdrop-blur-xl px-3 py-1 font-mono text-[10px] text-[#c5cad3]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#d92646] shadow-[0_0_8px_#d92646]" />
+            <span>{badgeText}</span>
           </div>
         </div>
       </motion.div>
@@ -214,20 +169,20 @@ export function DashboardPage() {
               <AreaChart data={summary.revenue_trend}>
                 <defs>
                   <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.38} />
-                    <stop offset="95%" stopColor="#22d3ee" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#d92646" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="#d92646" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.32} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#9ca3af" stopOpacity={0.32} />
+                    <stop offset="95%" stopColor="#9ca3af" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
                 <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => formatINR(v)} />
-                <Area type="monotone" dataKey="revenue" name="Billed" stroke="#22d3ee" strokeWidth={2.5} fill="url(#revGrad)" isAnimationActive={false} />
-                <Area type="monotone" dataKey="collected" name="Collected" stroke="#10b981" strokeWidth={2.5} fill="url(#colGrad)" isAnimationActive={false} />
+                <Area type="monotone" dataKey="revenue" name="Billed" stroke="#d92646" strokeWidth={2.5} fill="url(#revGrad)" isAnimationActive={false} />
+                <Area type="monotone" dataKey="collected" name="Collected" stroke="#9ca3af" strokeWidth={2.5} fill="url(#colGrad)" isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -245,7 +200,7 @@ export function DashboardPage() {
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
                 <YAxis type="category" dataKey="name" width={98} tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Bar dataKey="count" name="Orders" fill="#22d3ee" radius={[0, 6, 6, 0]} isAnimationActive={false} />
+                <Bar dataKey="count" name="Orders" fill="#d92646" radius={[0, 6, 6, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

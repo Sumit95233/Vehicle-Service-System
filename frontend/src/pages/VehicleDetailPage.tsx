@@ -1,19 +1,19 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { ArrowLeft, Box, Camera, ClipboardList, Fuel, Gauge } from "lucide-react";
+import { ArrowLeft, ClipboardList, Fuel, Gauge } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { cn, formatDate, formatINR, formatNumber, humanizeStatus } from "../lib/format";
+import { formatDate, formatINR, formatNumber, humanizeStatus } from "../lib/format";
 import { Card, PageHeader, StatCard, StatusPill } from "../components/ui/Display";
 import { LicensePlate } from "../components/ui/LicensePlate";
 import { Button, Input } from "../components/ui/FormControls";
 import { LoadingSpinner } from "../components/ui/Feedback";
 import type { FuelLog, Vehicle, WorkOrder } from "../types";
 
-const CarShowcase3D = lazy(() =>
-  import("../components/three/CarShowcase3D").then((m) => ({ default: m.CarShowcase3D }))
+const JetBlackHero3D = lazy(() =>
+  import("../components/three/JetBlackHero3D").then((m) => ({ default: m.JetBlackHero3D }))
 );
 
 const TOOLTIP_STYLE = {
@@ -35,7 +35,6 @@ export function VehicleDetailPage() {
   const [odoInput, setOdoInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [viewMode, setViewMode] = useState<"photo" | "3d">("photo");
 
   useEffect(() => {
     if (!id) return;
@@ -81,8 +80,6 @@ export function VehicleDetailPage() {
     );
   }
 
-  const paletteId = vehicle.fuel_type === "electric" ? "portimao" : vehicle.fuel_type === "diesel" ? "sapphire" : vehicle.fuel_type === "hybrid" ? "brooklyn" : "iom_green";
-  const heroPhoto = vehicle.fuel_type === "electric" ? "/images/cars/porsche-gt2rs.jpg" : vehicle.fuel_type === "diesel" ? "/images/cars/mercedes-studio.jpg" : "/images/cars/bmw-m4.jpg";
   const efficiencyData = fuelLogs.filter((f) => f.km_per_liter !== null && f.km_per_liter !== undefined).slice().reverse().map((f) => ({ date: formatDate(f.fill_date), kmpl: f.km_per_liter }));
 
   return (
@@ -97,60 +94,24 @@ export function VehicleDetailPage() {
         actions={<div className="flex items-center gap-2.5"><LicensePlate plate={vehicle.registration_number} size="md" /><StatusPill status={vehicle.status} /></div>}
       />
 
-      {/* Vehicle Visual Bay: instant real photo default, 1-click switch to interactive 3D turntable */}
-      <div className="surface-card overflow-hidden relative h-80 sm:h-96 bg-[#080a0e]">
-        {viewMode === "photo" ? (
-          <>
-            <img
-              src={heroPhoto}
-              alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
-              className="absolute inset-0 h-full w-full object-cover object-center"
-              style={{ filter: "brightness(0.78) saturate(0.80) contrast(1.06)" }}
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080a0e]/85 via-transparent to-[#080a0e]/40" />
-            <div className="absolute bottom-3.5 left-3.5 z-10 flex items-center gap-2 rounded-full border border-white/15 bg-[#080a0e]/75 backdrop-blur-xl px-3.5 py-1.5 shadow-lg">
-              <span className="font-[var(--font-display)] text-xs font-semibold text-white">
-                {vehicle.year} {vehicle.make} {vehicle.model}
-              </span>
-              <span className="h-3 w-px bg-white/20" />
-              <span className="font-mono text-[10px] text-slate-300">
-                {vehicle.registration_number} · {vehicle.fuel_type.toUpperCase()}
-              </span>
-            </div>
-          </>
-        ) : (
-          <Suspense fallback={<div className="absolute inset-0 bg-[#080a0e]" />}>
-            <CarShowcase3D
-              className="absolute inset-0 w-full h-full"
-              defaultPaletteId={paletteId}
-              defaultScan={false}
-              showControls
-              plateBadge={`${vehicle.registration_number} · ${vehicle.fuel_type.toUpperCase()}`}
-            />
-          </Suspense>
-        )}
-
-        <div className="absolute top-3.5 right-3.5 z-20 inline-flex items-center rounded-full border border-white/15 bg-[#080a0e]/75 backdrop-blur-xl p-1 shadow-lg">
-          <button
-            type="button"
-            onClick={() => setViewMode("photo")}
-            className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
-              viewMode === "photo" ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
-            )}
-          >
-            <Camera className="h-3 w-3" /> Photo
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("3d")}
-            className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
-              viewMode === "3d" ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
-            )}
-          >
-            <Box className="h-3 w-3" /> 3D
-          </button>
+      {/* Interactive Jet Black + Smoke Grey + Cherry Red 3D Telemetry Stage */}
+      <div className="surface-card overflow-hidden relative h-72 sm:h-80 bg-[#050507]">
+        <Suspense fallback={<div className="absolute inset-0 bg-[#050507]" />}>
+          <JetBlackHero3D
+            compact
+            defaultFinishId={vehicle.fuel_type === "electric" ? "titanium" : vehicle.fuel_type === "diesel" ? "obsidian" : "velvet"}
+            className="absolute inset-0 w-full h-full"
+          />
+        </Suspense>
+        <div className="pointer-events-none absolute bottom-3.5 left-3.5 z-10 flex items-center gap-2 rounded-full border border-white/12 bg-[#0b0b0f]/78 backdrop-blur-xl px-3.5 py-1.5 shadow-lg">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#d92646] shadow-[0_0_8px_#d92646]" />
+          <span className="font-[var(--font-display)] text-xs font-semibold text-white">
+            {vehicle.year} {vehicle.make} {vehicle.model}
+          </span>
+          <span className="h-3 w-px bg-white/18" />
+          <span className="font-mono text-[10px] text-[#9ca2ad]">
+            {vehicle.registration_number} · {vehicle.fuel_type.toUpperCase()}
+          </span>
         </div>
       </div>
 
@@ -205,7 +166,7 @@ export function VehicleDetailPage() {
                   <XAxis dataKey="date" tick={{ fontSize: 12, fill: "var(--text-muted)" }} />
                   <YAxis tick={{ fontSize: 12, fill: "var(--text-muted)" }} unit=" km/L" />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Line type="monotone" dataKey="kmpl" name="Mileage" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4 }} isAnimationActive={false} />
+                  <Line type="monotone" dataKey="kmpl" name="Mileage" stroke="#d92646" strokeWidth={2.5} dot={{ r: 4 }} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
