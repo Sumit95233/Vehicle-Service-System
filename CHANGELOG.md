@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.1.0] - 2026-12-30
+### Added
+- Real DSLR showroom photography showcase on `/login` (Porsche 911 GT2 RS, BMW M4 Competition, Mercedes-Benz Studio) with crossfade, preloading, keyboard arrow navigation, subtle parallax, and `Low-key` / `Studio` tone control.
+- Instant-load `Photo / 3D` view switcher on Dashboard and Vehicle Detail hero bays.
+- Column sorting (`aria-sort`) and keyboard-accessible rows in `DataTable`, wired across Vehicles, Invoices, Inventory, and Audit Logs.
+- Keyboard-navigable `CommandPalette` (`ArrowUp` / `ArrowDown` / `Enter`) with RBAC route filtering, icons, and quick actions (theme toggle, sign out).
+- Dedicated `404` `NotFoundPage` and dynamic per-route browser document titles.
+- Pre-paint theme initialization script and dynamic `meta[name="theme-color"]` sync, plus SEO/Open Graph metadata.
+- HTTP security headers middleware (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) and automated pytest coverage (`test_security_and_root.py`).
+- Request timeout (`AbortController`) and friendly network error handling in the frontend API client.
+
+### Changed
+- Upgraded 3D BMW G82 M4 studio scene with low-key neutral lighting rig, 16-tap rotated Vogel-disk frosted concrete floor reflection, HDR spike clamp, and calibrated PBR materials.
+- Replaced hardcoded dark Recharts tooltips across Dashboard, Analytics, and Vehicle Detail pages with theme-aware CSS variables.
+
+### Fixed
+- Restricted `/api/v1/system/databases` telemetry endpoint to workshop staff roles (`admin`, `advisor`, `mechanic`) and gated the Dashboard cluster fetch behind `isStaff`.
+- Added retryable error states to Dashboard, Analytics, and Vehicle Detail pages and error toasts to Invoices and Inventory fetches.
+- Added modal `aria-labelledby` wiring, skip-to-content link, Escape closing for mobile drawer, and `:focus-visible` keyboard outlines.
+
 ## [1.0.0] - 2026-12-29
 ### Added
 - FastAPI v1 REST API with SQLAlchemy 2.0 ORM, SQLite default, and PostgreSQL compatibility.

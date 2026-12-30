@@ -38,7 +38,7 @@ Inspect live latency, WAL mode, disk size, and per-table row counts at `GET /api
 - **GST Invoicing & Printable Receipts** — Splits labor and parts subtotals, applies discounts, computes **CGST 9% + SGST 9%**, records partial/full multi-mode payments (`UPI`, `Card`, `Cash`, `Bank Transfer`), and renders print-ready PDF invoices.
 - **Preventive Maintenance & Fuel Logs** — Calculates next due dates/odometers (`upcoming` / `due` / `overdue`), manages service reminders, and plots real-world **km/L** efficiency from full-tank fill-ups.
 - **Analytics & Audit Trail** — Recharts revenue vs. collections area chart, order stage distribution, top services, mechanic workload balance, and immutable audit logs.
-- **Modern UX** — Adaptive Dark/Light theme, responsive mobile drawer sidebar, `Ctrl+K` command palette, skeleton loading states, toast notifications, and error boundary.
+- **Modern UX & Accessibility** — Real DSLR showroom photography with `Low-key`/`Studio` tone toggle, optional interactive 3D bay (`Photo`/`3D` switch), sortable keyboard-accessible tables, RBAC-filtered `Ctrl+K` command palette with quick actions, flash-free Dark/Light theme, `404` route page, dynamic document titles, skip-to-content link, and error retry states.
 
 ---
 
@@ -103,7 +103,10 @@ npm run typecheck && npm run build
 ## License
 [MIT](LICENSE)
 
-## 3D Model Credits
+## Photography & 3D Asset Credits
+- **Showroom Photography** (rontend/public/images/cars/): Porsche 911 GT2 RS, BMW M4 Competition (G82), and Mercedes-Benz silhouette via **Unsplash** (free Unsplash license).
+
+### 3D Model Credits
 - **"BMW G82 M4 with Adro Kit 2022"** (`frontend/public/models/bmw_m4.glb`) by **heynic / vecarz™** on Sketchfab — licensed under [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 
 - Studio HDRI: `studio_small_09` by Poly Haven (CC0)
