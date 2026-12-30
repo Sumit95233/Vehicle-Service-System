@@ -60,7 +60,7 @@ const REAL_CAR_SLIDES: RealCarSlide[] = [
     src: "/images/cars/bmw-m4.jpg",
     videoSrc: "/videos/garage-reveal.mp4",
     videoStartSec: 6.2,
-    objectPosition: "35% 58%",
+    objectPosition: "56% 58%",
     toneLowKey: "brightness(0.86) saturate(0.86) contrast(1.08)",
     toneStudio: "brightness(1.02) saturate(0.96) contrast(1.04)",
   },

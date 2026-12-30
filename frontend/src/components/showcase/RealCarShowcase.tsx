@@ -152,7 +152,7 @@ export function RealCarShowcase({
 
       {/* Subtle scrub hint & live angle indicator when interacting with a 360° / reveal video */}
       {slide.videoSrc && (
-        <div className="pointer-events-none fixed bottom-20 left-6 sm:left-9 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#080b10]/70 backdrop-blur-xl px-3 py-1 text-[10px] font-mono text-slate-200">
+        <div className="pointer-events-none fixed top-5 sm:top-6 right-6 sm:right-9 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#080b10]/70 backdrop-blur-xl px-3 py-1 text-[10px] font-mono text-slate-200">
           <MoveHorizontal className="h-3 w-3 text-slate-300" />
           <span>{scrubAngle !== null ? `Scrub · ${scrubAngle}°` : "Drag horizontally to scrub"}</span>
         </div>
