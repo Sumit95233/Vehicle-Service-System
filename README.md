@@ -99,14 +99,13 @@ npm run typecheck && npm run build
 - [Database Schema (ER Diagram)](docs/database-schema.md)
 - [REST API Reference](docs/api.md)
 - [Deployment Guide](docs/deployment.md)
+- [Veo 360° Showroom Video Guide](docs/veo-360-prompts.md)
 
 ## License
 [MIT](LICENSE)
 
-## Photography & 3D Asset Credits
-- **Showroom Photography** (rontend/public/images/cars/): Porsche 911 GT2 RS, BMW M4 Competition (G82), and Mercedes-Benz silhouette via **Unsplash** (free Unsplash license).
-
-### 3D Model Credits
-- **"BMW G82 M4 with Adro Kit 2022"** (`frontend/public/models/bmw_m4.glb`) by **heynic / vecarz™** on Sketchfab — licensed under [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
-
-- Studio HDRI: `studio_small_09` by Poly Haven (CC0)
+## Photography, Video & 3D Asset Credits
+- **Showroom Photography** (`frontend/public/images/cars/`): Porsche 911 GT2 RS, BMW M4 Competition (G82), and Mercedes-Benz silhouette via **Unsplash** (free Unsplash license).
+- **Underground Garage Film** (`frontend/public/videos/garage-reveal.mp4`): Real underground garage footage via **Mixkit** (free Mixkit Stock Video license).
+- **3D Model**: "BMW G82 M4 with Adro Kit 2022" (`frontend/public/models/bmw_m4.glb`) by **heynic / vecarz™** on Sketchfab — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Studio HDRI**: `studio_small_09` by Poly Haven (CC0).
