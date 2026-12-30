@@ -11,37 +11,37 @@
 }
 
 :root {
-  --bg-canvas: #eef2f7;
-  --bg-surface: rgba(255, 255, 255, 0.78);
-  --bg-elevated: rgba(248, 250, 252, 0.82);
-  --bg-subtle: rgba(226, 232, 240, 0.6);
-  --text-primary: #090e1a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-  --border-color: rgba(15, 23, 42, 0.09);
-  --border-strong: rgba(15, 23, 42, 0.16);
-  --accent: #10b981;
-  --accent-hover: #059669;
-  --accent-soft: rgba(16, 185, 129, 0.12);
-  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --card-shadow: 0 12px 36px -18px rgba(15, 23, 42, 0.14);
+  --bg-canvas: #f1f2f5;
+  --bg-surface: rgba(255, 255, 255, 0.86);
+  --bg-elevated: rgba(244, 245, 247, 0.9);
+  --bg-subtle: rgba(226, 228, 233, 0.72);
+  --text-primary: #0b0b0e;
+  --text-secondary: #373a42;
+  --text-muted: #666b75;
+  --border-color: rgba(11, 11, 14, 0.09);
+  --border-strong: rgba(11, 11, 14, 0.17);
+  --accent: #b91c38;
+  --accent-hover: #99162d;
+  --accent-soft: rgba(185, 28, 56, 0.10);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --card-shadow: 0 12px 32px -18px rgba(11, 11, 14, 0.14);
 }
 
 .dark {
-  --bg-canvas: #04070d;
-  --bg-surface: rgba(13, 19, 31, 0.62);
-  --bg-elevated: rgba(20, 28, 45, 0.58);
-  --bg-subtle: rgba(30, 41, 59, 0.55);
-  --text-primary: #f4f7fc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #8294b0;
-  --border-color: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --accent: #22d3ee;
-  --accent-hover: #06b6d4;
-  --accent-soft: rgba(34, 211, 238, 0.14);
-  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
-  --card-shadow: 0 18px 48px -22px rgba(0, 0, 0, 0.85);
+  --bg-canvas: #050507;
+  --bg-surface: rgba(14, 14, 18, 0.74);
+  --bg-elevated: rgba(21, 22, 27, 0.72);
+  --bg-subtle: rgba(33, 35, 42, 0.65);
+  --text-primary: #f2f4f7;
+  --text-secondary: #c5cad3;
+  --text-muted: #868b96;
+  --border-color: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --accent: #e11d48;
+  --accent-hover: #be123c;
+  --accent-soft: rgba(217, 38, 70, 0.14);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -1px 0 rgba(255, 255, 255, 0.02);
+  --card-shadow: 0 22px 52px -24px rgba(0, 0, 0, 0.92);
 }
 
 html {
@@ -321,4 +321,29 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Signature Cherry Red Metallic Button (Jet Black + Smoke Grey + Cherry Red) */
+.btn-cherry {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(105deg, #961128 0%, #c81e3a 48%, #9e142c 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 28px -10px rgba(200, 30, 58, 0.58);
+}
+.btn-cherry:hover {
+  filter: brightness(1.09);
+}
+.btn-cherry::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.26), transparent);
+  transform: translateX(-140%) skewX(-20deg);
+}
+.btn-cherry:hover::after {
+  animation: sheen-slide 0.85s ease;
 }

@@ -60,8 +60,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const sidebarContent = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center gap-3 border-b border-[var(--border-color)] px-5">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-emerald-500 text-white shadow-[0_0_22px_rgba(34,211,238,0.4)]">
-          <Gauge className="h-5 w-5" strokeWidth={2.2} />
+        <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/14 bg-gradient-to-br from-[#23252c] to-[#0b0b0e] text-white shadow-[0_6px_18px_-8px_rgba(200,30,58,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]">
+          <Gauge className="h-5 w-5" strokeWidth={2.1} /><span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#d92646] shadow-[0_0_8px_#d92646]" />
         </div>
         <div className="leading-tight min-w-0">
           <p className="font-[var(--font-display)] text-base font-bold tracking-tight text-[var(--text-primary)] truncate">AutoPulse</p>
@@ -114,7 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-2.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-700 to-slate-900 text-xs font-bold text-white border border-white/10">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#9f122a] to-[#1a1b20] text-xs font-bold text-white border border-white/10">
               {user?.full_name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
             </div>
             <div className="min-w-0">
