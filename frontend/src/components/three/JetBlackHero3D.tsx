@@ -1,71 +1,18 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { createStudioEnvironment } from "./createStudioEnvironment";
+import { STUDIO_FLOOR_FRAGMENT, STUDIO_FLOOR_VERTEX } from "./jetBlackShaders";
 import {
-  FLUID_ORB_FRAGMENT,
-  FLUID_ORB_VERTEX,
-  STUDIO_FLOOR_FRAGMENT,
-  STUDIO_FLOOR_VERTEX,
-} from "./jetBlackShaders";
+  BRAKE_SPECS,
+  buildBrakeAssembly,
+  type BrakeSpec,
+  type BrakeSpecId,
+} from "./buildBrakeAssembly";
 import { cn } from "../../lib/format";
 
-export type SculptureFinishId = "obsidian" | "titanium" | "velvet";
-
-export interface SculptureFinish {
-  id: SculptureFinishId;
-  label: string;
-  baseHex: string;
-  smokeHex: string;
-  cherryHex: string;
-  highlightHex: string;
-  ringHex: string;
-  metalness: number;
-  cherryGlow: number;
-  bounceStrength: number;
-  swatch: string;
-}
-
-export const SCULPTURE_FINISHES: SculptureFinish[] = [
-  {
-    id: "obsidian",
-    label: "Liquid Obsidian",
-    baseHex: "#08080b",
-    smokeHex: "#8d93a1",
-    cherryHex: "#cf1d3b",
-    highlightHex: "#ff4d6d",
-    ringHex: "#626875",
-    metalness: 0.78,
-    cherryGlow: 0.96,
-    bounceStrength: 0.22,
-    swatch: "linear-gradient(135deg,#2a2c33 0%,#060608 55%,#c81e3a 100%)",
-  },
-  {
-    id: "titanium",
-    label: "Smoke Mercury",
-    baseHex: "#2e323a",
-    smokeHex: "#c2c7d1",
-    cherryHex: "#d92646",
-    highlightHex: "#ff6680",
-    ringHex: "#3a3e48",
-    metalness: 0.94,
-    cherryGlow: 0.68,
-    bounceStrength: 0.14,
-    swatch: "linear-gradient(135deg,#d1d5db 0%,#4b515c 58%,#c81e3a 100%)",
-  },
-  {
-    id: "velvet",
-    label: "Cherry Ferrofluid",
-    baseHex: "#14090d",
-    smokeHex: "#7b7f8a",
-    cherryHex: "#e11d48",
-    highlightHex: "#ff5c77",
-    ringHex: "#554c50",
-    metalness: 0.68,
-    cherryGlow: 1.38,
-    bounceStrength: 0.30,
-    swatch: "linear-gradient(135deg,#1d0d12 0%,#a3142c 55%,#ff4d6d 100%)",
-  },
-];
+export type SculptureFinishId = BrakeSpecId;
+export const SCULPTURE_FINISHES = BRAKE_SPECS;
 
 export interface JetBlackHeroHandle {
   resetView: () => void;
@@ -80,52 +27,40 @@ interface JetBlackHero3DProps {
   className?: string;
   compact?: boolean;
   heroLayout?: boolean;
-  defaultFinishId?: SculptureFinishId;
+  defaultFinishId?: SculptureFinishId | "obsidian" | "titanium" | "velvet";
 }
 
-function createParticleTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d")!;
-  const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-  grad.addColorStop(0.0, "rgba(255,255,255,1)");
-  grad.addColorStop(0.32, "rgba(255,255,255,0.48)");
-  grad.addColorStop(1.0, "rgba(255,255,255,0)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 64, 64);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  return tex;
+function mapLegacyFinish(id?: string): BrakeSpecId {
+  if (id === "smoke_track" || id === "titanium") return "smoke_track";
+  if (id === "obsidian_spec" || id === "velvet") return "obsidian_spec";
+  return "cherry_ceramic";
 }
 
 export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps>(
-  function JetBlackHero3D({ className, compact = false, heroLayout = false, defaultFinishId = "obsidian" }, ref) {
+  function JetBlackHero3D({ className, compact = false, heroLayout = false, defaultFinishId }, ref) {
     const containerRef = useRef<HTMLDivElement>(null);
-    const [finishId, setFinishId] = useState<SculptureFinishId>(defaultFinishId);
-    const [autoOrbit, setAutoOrbit] = useState(true);
+    const [specId, setSpecId] = useState<BrakeSpecId>(() => mapLegacyFinish(defaultFinishId));
+    const [spinning, setSpinning] = useState(true);
     const [surge, setSurge] = useState(false);
     const [webglError, setWebglError] = useState<string | null>(null);
 
-    const stateRef = useRef({ finishId, autoOrbit, surge });
-    stateRef.current = { finishId, autoOrbit, surge };
-    const targetFinishRef = useRef<SculptureFinish>(
-      SCULPTURE_FINISHES.find((f) => f.id === defaultFinishId) || SCULPTURE_FINISHES[0]
-    );
+    const stateRef = useRef({ specId, spinning, surge });
+    stateRef.current = { specId, spinning, surge };
+    const applySpecRef = useRef<((spec: BrakeSpec) => void) | null>(null);
     const cameraActionsRef = useRef<{ resetView: () => void; zoomIn: () => void; zoomOut: () => void } | null>(null);
 
     useEffect(() => {
-      targetFinishRef.current =
-        SCULPTURE_FINISHES.find((item) => item.id === finishId) || SCULPTURE_FINISHES[0];
-    }, [finishId]);
+      const spec = BRAKE_SPECS.find((s) => s.id === specId) || BRAKE_SPECS[0];
+      applySpecRef.current?.(spec);
+    }, [specId]);
 
     useImperativeHandle(ref, () => ({
       resetView: () => cameraActionsRef.current?.resetView(),
       zoomIn: () => cameraActionsRef.current?.zoomIn(),
       zoomOut: () => cameraActionsRef.current?.zoomOut(),
       toggleOrbit: () => {
-        const next = !stateRef.current.autoOrbit;
-        setAutoOrbit(next);
+        const next = !stateRef.current.spinning;
+        setSpinning(next);
         return next;
       },
       toggleSurge: () => {
@@ -133,7 +68,7 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         setSurge(next);
         return next;
       },
-      setFinishById: (id: SculptureFinishId) => setFinishId(id),
+      setFinishById: (id: SculptureFinishId) => setSpecId(mapLegacyFinish(id)),
     }), []);
 
     useEffect(() => {
@@ -150,25 +85,34 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
 
       const width = container.clientWidth || 640;
       const height = container.clientHeight || 420;
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
       renderer.setSize(width, height);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       container.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x050507);
-      scene.fog = new THREE.Fog(0x050507, 10, 26);
+      scene.fog = new THREE.Fog(0x050507, 11, 28);
+
+      const studioEnv = createStudioEnvironment(renderer, (hdrTex) => {
+        scene.environment = hdrTex;
+      });
+      scene.environment = studioEnv.texture;
+      scene.environmentIntensity = 0.72;
 
       const computeFraming = (w: number, h: number) => {
         const aspect = w / Math.max(h, 1);
         if (heroLayout) {
           if (w < 1024) {
-            return { pos: new THREE.Vector3(0, 0.72, aspect < 0.8 ? 8.8 : 7.6), target: new THREE.Vector3(0, 0.05, 0), shift: 0, scale: 0.92 };
+            return { pos: new THREE.Vector3(1.4, 0.85, aspect < 0.8 ? 9.0 : 7.8), target: new THREE.Vector3(0, 0.0, 0), shift: 0, scale: 0.78 };
           }
-          // Golden-ratio center pocket: clear of left headline, bottom dock, and right sign-in card
-          return { pos: new THREE.Vector3(0.08, 0.86, aspect < 1.45 ? 7.6 : 7.0), target: new THREE.Vector3(0.24, 0.0, 0), shift: 0.18, scale: 0.95 };
+          // Hero pocket cleanly centered between left headline & right Sign In card
+          return { pos: new THREE.Vector3(2.35, 0.68, aspect < 1.45 ? 8.0 : 7.4), target: new THREE.Vector3(0.18, -0.06, 0), shift: -0.08, scale: 0.80 };
         }
-        return { pos: new THREE.Vector3(compact ? 4.3 : 4.5, compact ? 0.98 : 1.08, compact ? 4.3 : 4.5), target: new THREE.Vector3(0, 0.0, 0), shift: 0, scale: 0.94 };
+        return { pos: new THREE.Vector3(2.25, compact ? 0.68 : 0.80, compact ? 5.35 : 5.65), target: new THREE.Vector3(0.05, -0.04, 0), shift: 0, scale: compact ? 0.86 : 0.90 };
       };
       const initFrame = computeFraming(width, height);
       const defaultPos = initFrame.pos.clone();
@@ -181,9 +125,9 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       controls.enableDamping = true;
       controls.dampingFactor = 0.055;
       controls.enablePan = false;
-      controls.minDistance = compact ? 3.2 : 3.8;
-      controls.maxDistance = heroLayout ? 11.2 : 8.5;
-      controls.minPolarAngle = 0.25;
+      controls.minDistance = compact ? 3.1 : 3.6;
+      controls.maxDistance = heroLayout ? 10.6 : 8.5;
+      controls.minPolarAngle = 0.22;
       controls.maxPolarAngle = Math.PI / 2 + 0.18;
       controls.target.copy(defaultTarget);
       controls.update();
@@ -206,71 +150,45 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         },
       };
 
+      // Studio light rig: sweeping cool-smoke face fill + neutral key + clean rear rim + low cherry bounce
+      scene.add(new THREE.HemisphereLight(0xdbe0ea, 0x09090d, 0.42));
+      const keyLight = new THREE.DirectionalLight(0xfcfaf7, 2.15);
+      keyLight.position.set(4.6, 5.8, 6.2);
+      scene.add(keyLight);
+
+      const frontFill = new THREE.DirectionalLight(0xcfd6e3, 1.55);
+      frontFill.position.set(-4.2, 2.2, 6.5);
+      scene.add(frontFill);
+
+      const smokeRim = new THREE.DirectionalLight(0xb8c0ce, 1.45);
+      smokeRim.position.set(-5.4, 3.2, -4.2);
+      scene.add(smokeRim);
+
+      const backLight = new THREE.DirectionalLight(0xe5e7eb, 1.25);
+      backLight.position.set(2.4, 3.8, -6.4);
+      scene.add(backLight);
+
+      // Positioned low beneath rotor so it casts studio bounce without a hotspot dot on the hub
+      const cherryKick = new THREE.PointLight(0xd92646, 6.2, 14, 1.9);
+      cherryKick.position.set(-0.3, -2.35, 1.4);
+      scene.add(cherryKick);
+
       const stageGroup = new THREE.Group();
-      stageGroup.position.set(initFrame.shift, 0.14, 0);
+      stageGroup.position.set(initFrame.shift, 0.08, 0);
       stageGroup.scale.setScalar(initFrame.scale);
       scene.add(stageGroup);
 
-      const initFinish = targetFinishRef.current;
+      const initSpec = BRAKE_SPECS.find((s) => s.id === stateRef.current.specId) || BRAKE_SPECS[0];
+      const brake = buildBrakeAssembly(initSpec, maxAniso);
+      brake.root.rotation.set(-0.06, -0.26, 0.0);
+      stageGroup.add(brake.root);
 
-      // 1. REAL-TIME VERTEX-DISPLACED LIQUID FERROFLUID / MERCURY SPHERE (60fps, instant frame-1!)
-      const orbUniforms = {
-        uTime: { value: 0 },
-        uEnergy: { value: 0 },
-        uPointer: { value: new THREE.Vector2(0, 0) },
-        uBaseColor: { value: new THREE.Color(initFinish.baseHex) },
-        uSmokeColor: { value: new THREE.Color(initFinish.smokeHex) },
-        uCherryColor: { value: new THREE.Color(initFinish.cherryHex) },
-        uHighlightColor: { value: new THREE.Color(initFinish.highlightHex) },
-        uMetalness: { value: initFinish.metalness },
-        uCherryGlow: { value: initFinish.cherryGlow },
-      };
-      const orbGeo = new THREE.SphereGeometry(compact ? 1.28 : 1.38, 128, 128);
-      const orbMat = new THREE.ShaderMaterial({
-        vertexShader: FLUID_ORB_VERTEX,
-        fragmentShader: FLUID_ORB_FRAGMENT,
-        uniforms: orbUniforms,
-      });
-      const orbMesh = new THREE.Mesh(orbGeo, orbMat);
-      stageGroup.add(orbMesh);
-
-      // 2. Two whisper-thin liquid orbital ellipses + 1 razor-thin cherry rim halo
-      const ringSmokeGeo = new THREE.TorusGeometry(compact ? 1.98 : 2.18, 0.011, 16, 180);
-      const ringSmokeMat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(initFinish.ringHex),
-        transparent: true,
-        opacity: 0.58,
-      });
-      const ringSmoke = new THREE.Mesh(ringSmokeGeo, ringSmokeMat);
-      ringSmoke.rotation.set(Math.PI * 0.44, 0.25, 0.15);
-      stageGroup.add(ringSmoke);
-
-      const ringOuterGeo = new THREE.TorusGeometry(compact ? 2.24 : 2.46, 0.008, 12, 180);
-      const ringOuterMat = new THREE.MeshBasicMaterial({
-        color: 0x454a54,
-        transparent: true,
-        opacity: 0.34,
-      });
-      const ringOuter = new THREE.Mesh(ringOuterGeo, ringOuterMat);
-      ringOuter.rotation.set(-Math.PI * 0.34, -0.45, 0.1);
-      stageGroup.add(ringOuter);
-
-      const ringCherryGeo = new THREE.TorusGeometry(compact ? 1.78 : 1.96, 0.009, 16, 180);
-      const ringCherryMat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(initFinish.cherryHex),
-        transparent: true,
-        opacity: 0.72,
-      });
-      const ringCherry = new THREE.Mesh(ringCherryGeo, ringCherryMat);
-      ringCherry.rotation.set(Math.PI * 0.28, -0.35, -0.2);
-      stageGroup.add(ringCherry);
-
-      // 3. Synchronized liquid ripple obsidian studio floor
+      // Matte Jet-Black precision workshop bay floor with radial torque rings & cherry bounce
       const floorUniforms = {
         uTime: { value: 0 },
         uEnergy: { value: 0 },
-        uBounceColor: { value: new THREE.Color(initFinish.cherryHex) },
-        uBounceStrength: { value: initFinish.bounceStrength },
+        uBounceColor: { value: new THREE.Color(initSpec.accentHex) },
+        uBounceStrength: { value: initSpec.bounceStrength },
       };
       const floorGeo = new THREE.PlaneGeometry(24, 24);
       const floorMat = new THREE.ShaderMaterial({
@@ -282,48 +200,21 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       });
       const floorMesh = new THREE.Mesh(floorGeo, floorMat);
       floorMesh.rotation.x = -Math.PI / 2;
-      floorMesh.position.set(0, -1.9, 0);
+      floorMesh.position.set(0, -1.98, 0);
       stageGroup.add(floorMesh);
 
-      // 4. Floating micro smoke-grey & cherry liquid droplets
-      const pCount = 140;
-      const pPositions = new Float32Array(pCount * 3);
-      const pColors = new Float32Array(pCount * 3);
-      const cSmoke = new THREE.Color(0x9096a3);
-      const cCherry = new THREE.Color(0xd92646);
-      for (let i = 0; i < pCount; i++) {
-        const radius = 2.0 + Math.random() * 4.4;
-        const theta = Math.random() * Math.PI * 2;
-        const y = (Math.random() - 0.45) * 4.2;
-        pPositions[i * 3] = Math.cos(theta) * radius;
-        pPositions[i * 3 + 1] = y;
-        pPositions[i * 3 + 2] = Math.sin(theta) * radius;
-        const col = Math.random() > 0.72 ? cCherry : cSmoke;
-        pColors[i * 3] = col.r;
-        pColors[i * 3 + 1] = col.g;
-        pColors[i * 3 + 2] = col.b;
-      }
-      const pGeo = new THREE.BufferGeometry();
-      pGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
-      pGeo.setAttribute("color", new THREE.BufferAttribute(pColors, 3));
-      const pTex = createParticleTexture();
-      const pMat = new THREE.PointsMaterial({
-        size: 0.06,
-        map: pTex,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.52,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const particles = new THREE.Points(pGeo, pMat);
-      stageGroup.add(particles);
+      applySpecRef.current = (spec: BrakeSpec) => {
+        brake.applySpec(spec);
+        floorUniforms.uBounceColor.value.set(spec.accentHex);
+        floorUniforms.uBounceStrength.value = spec.bounceStrength;
+        cherryKick.color.set(spec.accentHex);
+      };
 
-      // Smooth pointer tracking for magnetic fluid pull
+      // Subtle pointer-follow tilt inertia
       const pointer = { tx: 0, ty: 0, x: 0, y: 0 };
       const onPointerMove = (e: PointerEvent) => {
-        pointer.tx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2.0;
-        pointer.ty = -(e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2.0;
+        pointer.tx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 0.28;
+        pointer.ty = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.16;
       };
       window.addEventListener("pointermove", onPointerMove, { passive: true });
 
@@ -343,12 +234,6 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       });
       resizeObserver.observe(container);
 
-      const tmpBase = new THREE.Color();
-      const tmpSmoke = new THREE.Color();
-      const tmpCherry = new THREE.Color();
-      const tmpHigh = new THREE.Color();
-      const tmpRing = new THREE.Color();
-
       let rafId = 0;
       let last = performance.now();
       let elapsed = 0;
@@ -359,47 +244,30 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         const now = performance.now();
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
+        elapsed += dt;
 
         const targetEnergy = stateRef.current.surge ? 1.0 : 0.0;
-        energySmooth = THREE.MathUtils.lerp(energySmooth, targetEnergy, 0.05);
+        energySmooth = THREE.MathUtils.lerp(energySmooth, targetEnergy, 0.045);
 
-        if (stateRef.current.autoOrbit) {
-          elapsed += dt;
+        if (stateRef.current.spinning) {
+          const speed = 0.58 + energySmooth * 4.2;
+          brake.rotorSpin.rotation.z -= dt * speed;
         }
 
-        // Smooth liquid color/material transition between finishes!
-        const tf = targetFinishRef.current;
-        const lerpRate = Math.min(1, dt * 4.8);
-        orbUniforms.uBaseColor.value.lerp(tmpBase.set(tf.baseHex), lerpRate);
-        orbUniforms.uSmokeColor.value.lerp(tmpSmoke.set(tf.smokeHex), lerpRate);
-        orbUniforms.uCherryColor.value.lerp(tmpCherry.set(tf.cherryHex), lerpRate);
-        orbUniforms.uHighlightColor.value.lerp(tmpHigh.set(tf.highlightHex), lerpRate);
-        orbUniforms.uMetalness.value = THREE.MathUtils.lerp(orbUniforms.uMetalness.value, tf.metalness, lerpRate);
-        orbUniforms.uCherryGlow.value = THREE.MathUtils.lerp(orbUniforms.uCherryGlow.value, tf.cherryGlow, lerpRate);
-        ringSmokeMat.color.lerp(tmpRing.set(tf.ringHex), lerpRate);
-        ringCherryMat.color.lerp(tmpCherry.set(tf.cherryHex), lerpRate);
-        floorUniforms.uBounceColor.value.lerp(tmpCherry.set(tf.cherryHex), lerpRate);
-        floorUniforms.uBounceStrength.value = THREE.MathUtils.lerp(floorUniforms.uBounceStrength.value, tf.bounceStrength, lerpRate);
+        // Smooth thermal cherry glow across drilled friction track during high-RPM heat test
+        brake.thermalMat.opacity = energySmooth * (0.62 + 0.10 * Math.sin(elapsed * 5.0));
+        cherryKick.intensity = 6.2 + energySmooth * 12.0;
 
         pointer.x = THREE.MathUtils.lerp(pointer.x, pointer.tx, 0.05);
         pointer.y = THREE.MathUtils.lerp(pointer.y, pointer.ty, 0.05);
+        if (!isDragging) {
+          brake.root.rotation.y = -0.26 + pointer.x;
+          brake.root.rotation.x = -0.06 + pointer.y;
+        }
+        stageGroup.position.y = 0.08 + Math.sin(elapsed * 0.9) * 0.045;
 
-        orbUniforms.uTime.value = elapsed;
-        orbUniforms.uEnergy.value = energySmooth;
-        orbUniforms.uPointer.value.set(pointer.x, pointer.y);
         floorUniforms.uTime.value = elapsed;
         floorUniforms.uEnergy.value = energySmooth;
-
-        if (stateRef.current.autoOrbit && !isDragging) {
-          orbMesh.rotation.y += dt * (0.14 + energySmooth * 0.16);
-          ringSmoke.rotation.z += dt * (0.12 + energySmooth * 0.16);
-          ringSmoke.rotation.y += dt * 0.05;
-          ringOuter.rotation.z -= dt * (0.09 + energySmooth * 0.12);
-          ringCherry.rotation.z -= dt * (0.20 + energySmooth * 0.24);
-          ringCherry.rotation.x = Math.PI * 0.28 + Math.sin(elapsed * 0.5) * 0.14;
-          particles.rotation.y += dt * (0.03 + energySmooth * 0.05);
-        }
-        stageGroup.position.y = 0.14 + Math.sin(elapsed * 0.95) * 0.075;
 
         controls.update();
         renderer.render(scene, camera);
@@ -413,13 +281,9 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         controls.removeEventListener("start", onStart);
         controls.removeEventListener("end", onEnd);
         controls.dispose();
-        pTex.dispose();
-        orbGeo.dispose(); orbMat.dispose();
-        ringSmokeGeo.dispose(); ringSmokeMat.dispose();
-        ringOuterGeo.dispose(); ringOuterMat.dispose();
-        ringCherryGeo.dispose(); ringCherryMat.dispose();
+        studioEnv.dispose();
+        brake.dispose();
         floorGeo.dispose(); floorMat.dispose();
-        pGeo.dispose(); pMat.dispose();
         renderer.dispose();
         if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
       };
