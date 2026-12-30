@@ -42,7 +42,7 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
 
-  const [finishId, setFinishId] = useState<SculptureFinishId>("obsidian");
+  const [finishId, setFinishId] = useState<SculptureFinishId>("cherry_ceramic");
   const [orbitOn, setOrbitOn] = useState(true);
   const [surgeOn, setSurgeOn] = useState(false);
 
@@ -93,7 +93,7 @@ export function LoginPage() {
         <JetBlackHero3D
           ref={heroRef}
           heroLayout
-          defaultFinishId="obsidian"
+          defaultFinishId="cherry_ceramic"
           className="fixed inset-0 w-full h-full z-0"
         />
       </Suspense>
@@ -119,7 +119,7 @@ export function LoginPage() {
 
         <div className="pointer-events-auto hidden sm:inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#0d0d11]/70 backdrop-blur-xl px-3.5 py-1.5 text-[11px] font-mono text-[#a3a8b3]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#d92646] shadow-[0_0_8px_#d92646]" />
-          <span>V2.2 · MULTI-DB</span>
+          <span>V3.2 · MULTI-DB</span>
         </div>
       </header>
 
@@ -223,11 +223,11 @@ export function LoginPage() {
               )}
             >
               <RotateCw className={cn("h-3 w-3", orbitOn && "animate-spin")} style={{ animationDuration: "12s" }} />
-              <span>Flow</span>
+              <span>Spin</span>
             </button>
             <button
               type="button"
-              title="Toggle magnetic fluid surge"
+              title="Toggle high-RPM thermal heat test"
               onClick={() => setSurgeOn(heroRef.current?.toggleSurge() ?? !surgeOn)}
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
@@ -235,7 +235,7 @@ export function LoginPage() {
               )}
             >
               <Waves className="h-3 w-3" />
-              <span>{surgeOn ? "Surge ON" : "Surge"}</span>
+              <span>{surgeOn ? "Heat ON" : "RPM Heat"}</span>
             </button>
           </motion.div>
         </div>
@@ -367,7 +367,7 @@ export function LoginPage() {
       {/* Clean minimal footer */}
       <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-6 sm:px-10 py-3.5 text-[11px] text-[#727884] border-t border-white/[0.06]">
         <span>AutoPulse · Vehicle Service System</span>
-        <span>Interactive GLSL Ferrofluid · Jet Black · Smoke · Cherry</span>
+        <span>3D Carbon-Ceramic Brake Assembly · Poly Haven HDRI (CC0)</span>
       </footer>
     </div>
   );

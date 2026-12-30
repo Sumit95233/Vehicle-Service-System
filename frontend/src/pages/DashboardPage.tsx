@@ -99,7 +99,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Executive Hero Showroom: instant real DSLR photo by default, 1-click toggle to live 3D bay */}
+      {/* Interactive 3D carbon-ceramic brake assembly & live telemetry hero */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -117,7 +117,7 @@ export function DashboardPage() {
               Welcome back, {user?.full_name.split(" ")[0]}
             </h1>
             <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-              Manage jobs, bays, parts inventory, and GST billing across five isolated databases. Drag the sculpture to orbit in real time.
+              Manage jobs, bays, parts inventory, and GST billing across five isolated databases. Drag the 3D brake assembly to inspect every angle in real time.
             </p>
           </div>
           {canManage && (
@@ -131,7 +131,7 @@ export function DashboardPage() {
         {/* Interactive Jet Black + Smoke Grey + Cherry Red 3D Hero */}
         <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[340px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#050507] overflow-hidden">
           <Suspense fallback={<div className="absolute inset-0 bg-[#050507]" />}>
-            <JetBlackHero3D compact className="absolute inset-0 w-full h-full" defaultFinishId="obsidian" />
+            <JetBlackHero3D compact className="absolute inset-0 w-full h-full" defaultFinishId="cherry_ceramic" />
           </Suspense>
           <div className="pointer-events-none absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#0b0b0f]/75 backdrop-blur-xl px-3 py-1 font-mono text-[10px] text-[#c5cad3]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#d92646] shadow-[0_0_8px_#d92646]" />
