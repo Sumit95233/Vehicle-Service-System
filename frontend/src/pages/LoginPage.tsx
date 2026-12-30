@@ -8,6 +8,7 @@ import {
   Gauge,
   RotateCcw,
   RotateCw,
+  Waves,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -43,6 +44,7 @@ export function LoginPage() {
 
   const [finishId, setFinishId] = useState<SculptureFinishId>("obsidian");
   const [orbitOn, setOrbitOn] = useState(true);
+  const [surgeOn, setSurgeOn] = useState(false);
 
   useEffect(() => {
     api.get<DemoAccount[]>("/auth/demo-accounts").then(setDemoAccounts).catch(() => setDemoAccounts([]));
@@ -221,7 +223,19 @@ export function LoginPage() {
               )}
             >
               <RotateCw className={cn("h-3 w-3", orbitOn && "animate-spin")} style={{ animationDuration: "12s" }} />
-              <span>Rotate</span>
+              <span>Flow</span>
+            </button>
+            <button
+              type="button"
+              title="Toggle magnetic fluid surge"
+              onClick={() => setSurgeOn(heroRef.current?.toggleSurge() ?? !surgeOn)}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                surgeOn ? "bg-[#c81e3a]/28 text-[#ffccd5] border border-[#d92646]/45" : "text-[#9ca2ad] hover:bg-white/10"
+              )}
+            >
+              <Waves className="h-3 w-3" />
+              <span>{surgeOn ? "Surge ON" : "Surge"}</span>
             </button>
           </motion.div>
         </div>
@@ -353,7 +367,7 @@ export function LoginPage() {
       {/* Clean minimal footer */}
       <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-6 sm:px-10 py-3.5 text-[11px] text-[#727884] border-t border-white/[0.06]">
         <span>AutoPulse · Vehicle Service System</span>
-        <span>Interactive 3D · Poly Haven HDRI (CC0)</span>
+        <span>Interactive GLSL Ferrofluid · Jet Black · Smoke · Cherry</span>
       </footer>
     </div>
   );
