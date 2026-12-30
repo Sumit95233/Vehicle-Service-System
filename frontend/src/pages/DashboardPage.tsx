@@ -33,7 +33,7 @@ const TOOLTIP_STYLE = {
 };
 
 export function DashboardPage() {
-  const { user, canManage } = useAuth();
+  const { user, canManage, isStaff } = useAuth();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [bays, setBays] = useState<ServiceBay[]>([]);
   const [orders, setOrders] = useState<WorkOrder[]>([]);
@@ -50,7 +50,7 @@ export function DashboardPage() {
         api.get<DashboardSummary>("/analytics/dashboard"),
         api.get<ServiceBay[]>("/bays"),
         api.get<WorkOrder[]>("/work-orders"),
-        api.get<DatabaseClusterStatus>("/system/databases"),
+        isStaff ? api.get<DatabaseClusterStatus>("/system/databases") : Promise.resolve(null),
       ]);
       setSummary(s);
       setBays(b);
@@ -61,7 +61,7 @@ export function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isStaff]);
 
   useEffect(() => {
     void loadDashboard();
