@@ -51,5 +51,9 @@ async def request_timing_middleware(request: Request, call_next):
     response = await call_next(request)
     duration_ms = (time.perf_counter() - start) * 1000
     response.headers["X-Process-Time-Ms"] = f"{duration_ms:.2f}"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     logger.info("%s %s -> %s (%.1fms)", request.method, request.url.path, response.status_code, duration_ms)
     return response
