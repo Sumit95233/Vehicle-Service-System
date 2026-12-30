@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
   Eye,
   EyeOff,
+  Film,
   Gauge,
   Pause,
   Play,
@@ -16,24 +17,18 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api } from "../lib/api";
 import { cn, humanizeStatus } from "../lib/format";
+import { RealCarShowcase, type RealCarSlide } from "../components/showcase/RealCarShowcase";
 import type { DemoAccount } from "../types";
 
-interface RealCarSlide {
-  id: string;
-  label: string;
-  spec: string;
-  src: string;
-  objectPosition: string;
-  toneLowKey: string;
-  toneStudio: string;
-}
-
+// Drop generated Veo 360° orbit MP4s into frontend/public/videos/ and uncomment videoSrc below.
+// See docs/veo-360-prompts.md for exact image-to-video prompts matched to each photo.
 const REAL_CAR_SLIDES: RealCarSlide[] = [
   {
     id: "porsche_gt2rs",
     label: "Porsche 911 GT2 RS",
     spec: "Showroom · Clubsport",
     src: "/images/cars/porsche-gt2rs.jpg",
+    // videoSrc: "/videos/porsche-gt2rs-360.mp4",
     objectPosition: "36% 58%",
     toneLowKey: "brightness(0.84) saturate(0.82) contrast(1.06)",
     toneStudio: "brightness(0.96) saturate(0.92) contrast(1.03)",
@@ -43,6 +38,7 @@ const REAL_CAR_SLIDES: RealCarSlide[] = [
     label: "BMW M4 Competition",
     spec: "G82 · Toronto Red",
     src: "/images/cars/bmw-m4.jpg",
+    // videoSrc: "/videos/bmw-m4-360.mp4",
     objectPosition: "28% 58%",
     toneLowKey: "brightness(0.72) saturate(0.74) contrast(1.08)",
     toneStudio: "brightness(0.88) saturate(0.88) contrast(1.04)",
@@ -52,9 +48,21 @@ const REAL_CAR_SLIDES: RealCarSlide[] = [
     label: "Mercedes-Benz Studio",
     spec: "Low-key · Silhouette",
     src: "/images/cars/mercedes-studio.jpg",
+    // videoSrc: "/videos/mercedes-studio-360.mp4",
     objectPosition: "38% 56%",
     toneLowKey: "brightness(0.86) saturate(0.80) contrast(1.06)",
     toneStudio: "brightness(1.0) saturate(0.90) contrast(1.02)",
+  },
+  {
+    id: "garage_film",
+    label: "Underground Garage Film",
+    spec: "Real Footage · Scrub",
+    src: "/images/cars/bmw-m4.jpg",
+    videoSrc: "/videos/garage-reveal.mp4",
+    videoStartSec: 6.2,
+    objectPosition: "35% 58%",
+    toneLowKey: "brightness(0.86) saturate(0.86) contrast(1.08)",
+    toneStudio: "brightness(1.02) saturate(0.96) contrast(1.04)",
   },
 ];
 
@@ -89,14 +97,14 @@ export function LoginPage() {
     });
   }, []);
 
-  // Gentle auto-advance only when Motion is enabled
+  // Gentle auto-advance on still photos when Motion is enabled; pause auto-advance while viewing a video clip
   useEffect(() => {
-    if (!motionOn) return;
+    if (!motionOn || REAL_CAR_SLIDES[slideIdx].videoSrc) return;
     const timer = window.setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % REAL_CAR_SLIDES.length);
     }, 9000);
     return () => window.clearInterval(timer);
-  }, [motionOn]);
+  }, [motionOn, slideIdx]);
 
   // ArrowLeft / ArrowRight keyboard navigation when not typing in form fields
   useEffect(() => {
@@ -114,7 +122,7 @@ export function LoginPage() {
   }, []);
 
   function handleMouseMove(e: MouseEvent<HTMLDivElement>) {
-    if (!motionOn) return;
+    if (!motionOn || REAL_CAR_SLIDES[slideIdx].videoSrc) return;
     const nx = e.clientX / Math.max(window.innerWidth, 1) - 0.5;
     const ny = e.clientY / Math.max(window.innerHeight, 1) - 0.5;
     setParallax({ x: -nx * 14, y: -ny * 8 });
@@ -166,42 +174,10 @@ export function LoginPage() {
       onMouseLeave={() => setParallax({ x: 0, y: 0 })}
       className="relative min-h-screen w-full overflow-x-clip bg-[#07090d] text-white flex flex-col justify-between"
     >
-      {/* FULL-BLEED REAL DSLR AUTOMOTIVE PHOTOGRAPH SHOWCASE */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#07090d]">
-        <AnimatePresence mode="sync">
-          <motion.div
-            key={activeSlide.id}
-            initial={{ opacity: 0, scale: 1.05 }}
-            animate={{
-              opacity: 1,
-              scale: motionOn ? 1.07 : 1.02,
-              x: motionOn ? parallax.x : 0,
-              y: motionOn ? parallax.y : 0,
-            }}
-            exit={{ opacity: 0 }}
-            transition={{
-              opacity: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
-              scale: { duration: motionOn ? 14 : 0.6, ease: "easeOut" },
-              x: { type: "spring", stiffness: 55, damping: 18 },
-              y: { type: "spring", stiffness: 55, damping: 18 },
-            }}
-            className="absolute inset-[-18px]"
-          >
-            <img
-              src={activeSlide.src}
-              alt={activeSlide.label}
-              draggable={false}
-              className="h-full w-full object-cover select-none transition-[filter] duration-500"
-              style={{
-                objectPosition: activeSlide.objectPosition,
-                filter: lowKeyTone ? activeSlide.toneLowKey : activeSlide.toneStudio,
-              }}
-            />
-          </motion.div>
-        </AnimatePresence>
-      </div>
+      {/* REAL DSLR SHOWROOM PHOTOGRAPHS + DRAG-TO-SCRUB VIDEO STAGE */}
+      <RealCarShowcase slide={activeSlide} motionOn={motionOn} lowKeyTone={lowKeyTone} parallax={parallax} />
 
-      {/* Controlled cinematic scrims — preserve real photo clarity while keeping typography & form crisp */}
+      {/* Controlled cinematic scrims */}
       <div className="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-r from-[#07090d]/55 via-[#07090d]/15 to-[#07090d]/82" />
       <div className="pointer-events-none fixed inset-x-0 top-0 h-32 z-[1] bg-gradient-to-b from-[#07090d]/75 to-transparent" />
       <div className="pointer-events-none fixed inset-x-0 bottom-0 h-36 z-[1] bg-gradient-to-t from-[#07090d]/85 to-transparent" />
@@ -219,7 +195,7 @@ export function LoginPage() {
         </div>
       </header>
 
-      {/* Main split: real showroom car left | clean minimal Sign in card right */}
+      {/* Main split */}
       <main className="relative z-10 flex-1 grid lg:grid-cols-12 items-stretch gap-6 px-6 sm:px-9 py-4 pointer-events-none">
         <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-between min-h-[210px] sm:min-h-[280px] lg:min-h-0">
           <div className="pt-2 lg:pt-6 max-w-md">
@@ -231,7 +207,6 @@ export function LoginPage() {
             </p>
           </div>
 
-          {/* Clean bottom showroom control bar */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -241,8 +216,8 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => stepSlide(-1)}
-              aria-label="Previous vehicle photo"
-              title="Previous photo"
+              aria-label="Previous vehicle"
+              title="Previous"
               className="rounded-full p-1 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -268,8 +243,8 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => stepSlide(1)}
-              aria-label="Next vehicle photo"
-              title="Next photo"
+              aria-label="Next vehicle"
+              title="Next"
               className="rounded-full p-1 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
             >
               <ChevronRight className="h-3.5 w-3.5" />
@@ -277,9 +252,10 @@ export function LoginPage() {
 
             <span className="hidden sm:inline-block h-3.5 w-px bg-white/14 mx-0.5" />
 
-            <div className="px-1 leading-tight">
+            <div className="flex items-center gap-1.5 px-1 leading-tight">
+              {activeSlide.videoSrc && <Film className="h-3 w-3 text-emerald-400 shrink-0" />}
               <span className="text-[11px] font-medium text-white whitespace-nowrap">{activeSlide.label}</span>
-              <span className="hidden xl:inline text-[10px] text-slate-400 ml-2 whitespace-nowrap">{activeSlide.spec}</span>
+              <span className="hidden xl:inline text-[10px] text-slate-400 whitespace-nowrap">{activeSlide.spec}</span>
             </div>
 
             <span className="hidden sm:inline-block h-3.5 w-px bg-white/14 mx-0.5" />
@@ -300,7 +276,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => setMotionOn((v) => !v)}
-              title={motionOn ? "Pause slideshow & parallax" : "Play slideshow & parallax"}
+              title={motionOn ? "Pause motion" : "Play motion"}
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer",
                 motionOn ? "bg-white/14 text-white" : "text-slate-300 hover:bg-white/10"
@@ -436,7 +412,7 @@ export function LoginPage() {
       {/* Minimal footer */}
       <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-6 sm:px-9 py-3.5 text-[11px] text-slate-400/80 border-t border-white/[0.07]">
         <span>AutoPulse · Vehicle Service System</span>
-        <span>Photography: Unsplash (Free License)</span>
+        <span>Photography: Unsplash (Free License) · Film: Mixkit (Free License)</span>
       </footer>
     </div>
   );
