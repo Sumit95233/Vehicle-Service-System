@@ -107,5 +107,5 @@ npm run typecheck && npm run build
 ## Photography, Video & 3D Asset Credits
 - **Showroom Photography** (`frontend/public/images/cars/`): Porsche 911 GT2 RS, BMW M4 Competition (G82), and Mercedes-Benz silhouette via **Unsplash** (free Unsplash license).
 - **Underground Garage Film** (`frontend/public/videos/garage-reveal.mp4`): Real underground garage footage via **Mixkit** (free Mixkit Stock Video license).
-- **3D Model**: "BMW G82 M4 with Adro Kit 2022" (`frontend/public/models/bmw_m4.glb`) by **heynic / vecarz™** on Sketchfab — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **3D Models**: "Ferrari 458 Italia" (`frontend/public/models/ferrari.glb`, Draco compressed via Three.js) by **vicent091036** on Sketchfab ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · "BMW G82 M4 with Adro Kit 2022" (`frontend/public/models/bmw_m4.glb`) by **heynic / vecarz™** on Sketchfab ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - **Studio HDRI**: `studio_small_09` by Poly Haven (CC0).

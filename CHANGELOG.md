@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.2.0] - 2026-12-30
+### Added
+- True 60fps 360° interactive **Ferrari 458 Italia** 3D showroom (Draco-compressed 1.64 MB GLB from Three.js examples, CC BY 4.0 by vicent091036) with local Draco WASM decoder, 6 calibrated factory paints, satin forged gunmetal wheels, dark tailored cockpit, and grounded contact + ray-traced AO shadows.
+- Dual-car switcher (Ferrari 458 / BMW M4) and top-right stage switcher (360° 3D / Real Photos / Film) on /login, defaulting to smooth 360° 3D orbit at up to 2.5× DPR.
+- Extracted carMaterialSetup.ts module to keep CarShowcase3D.tsx clean and maintainable.
+
+### Fixed
+- Fixed TypeError: Cannot assign to read only property 'position' runtime crash on DirectionalLight initialization in CarShowcase3D.tsx.
+
 ## [2.1.0] - 2026-12-30
 ### Added
 - Real DSLR showroom photography showcase on `/login` (Porsche 911 GT2 RS, BMW M4 Competition, Mercedes-Benz Studio) with crossfade, preloading, keyboard arrow navigation, subtle parallax, and `Low-key` / `Studio` tone control.
