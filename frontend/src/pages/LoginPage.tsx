@@ -81,6 +81,14 @@ export function LoginPage() {
     api.get<DemoAccount[]>("/auth/demo-accounts").then(setDemoAccounts).catch(() => setDemoAccounts([]));
   }, []);
 
+  // Preload sibling showroom photos once so crossfades are instantaneous
+  useEffect(() => {
+    REAL_CAR_SLIDES.forEach((slide) => {
+      const img = new Image();
+      img.src = slide.src;
+    });
+  }, []);
+
   // Gentle auto-advance only when Motion is enabled
   useEffect(() => {
     if (!motionOn) return;
@@ -89,6 +97,21 @@ export function LoginPage() {
     }, 9000);
     return () => window.clearInterval(timer);
   }, [motionOn]);
+
+  // ArrowLeft / ArrowRight keyboard navigation when not typing in form fields
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowLeft") {
+        setSlideIdx((prev) => (prev - 1 + REAL_CAR_SLIDES.length) % REAL_CAR_SLIDES.length);
+      } else if (e.key === "ArrowRight") {
+        setSlideIdx((prev) => (prev + 1) % REAL_CAR_SLIDES.length);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   function handleMouseMove(e: MouseEvent<HTMLDivElement>) {
     if (!motionOn) return;
