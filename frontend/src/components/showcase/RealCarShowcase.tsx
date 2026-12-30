@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { MoveHorizontal } from "lucide-react";
 
 export interface RealCarSlide {
   id: string;
@@ -21,11 +20,13 @@ export function RealCarShowcase({
   motionOn,
   lowKeyTone,
   parallax,
+  onScrubAngle,
 }: {
   slide: RealCarSlide;
   motionOn: boolean;
   lowKeyTone: boolean;
   parallax: { x: number; y: number };
+  onScrubAngle?: (angle: number | null) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const dragState = useRef<{ active: boolean; startX: number; startTime: number; duration: number }>({
@@ -34,7 +35,6 @@ export function RealCarShowcase({
     startTime: 0,
     duration: 0,
   });
-  const [scrubAngle, setScrubAngle] = useState<number | null>(null);
 
   // Sync play / pause with Auto / Paused button
   useEffect(() => {
@@ -58,7 +58,7 @@ export function RealCarShowcase({
     };
     vid.pause();
     e.currentTarget.setPointerCapture(e.pointerId);
-    setScrubAngle(Math.round((vid.currentTime / vid.duration) * 360));
+    onScrubAngle?.(Math.round((vid.currentTime / vid.duration) * 360));
   }
 
   function handlePointerMove(e: PointerEvent<HTMLDivElement>) {
@@ -68,7 +68,7 @@ export function RealCarShowcase({
     const deltaRatio = dx / Math.max(window.innerWidth * 0.65, 360);
     const wrapped = ((dragState.current.startTime + deltaRatio * dragState.current.duration) % dragState.current.duration + dragState.current.duration) % dragState.current.duration;
     vid.currentTime = wrapped;
-    setScrubAngle(Math.round((wrapped / dragState.current.duration) * 360));
+    onScrubAngle?.(Math.round((wrapped / dragState.current.duration) * 360));
   }
 
   function handlePointerUp(e: PointerEvent<HTMLDivElement>) {
@@ -79,7 +79,7 @@ export function RealCarShowcase({
     } catch {
       // ignore
     }
-    setScrubAngle(null);
+    onScrubAngle?.(null);
     if (motionOn && videoRef.current) {
       void videoRef.current.play().catch(() => {});
     }
@@ -150,13 +150,6 @@ export function RealCarShowcase({
         </motion.div>
       </AnimatePresence>
 
-      {/* Subtle scrub hint & live angle indicator when interacting with a 360° / reveal video */}
-      {slide.videoSrc && (
-        <div className="pointer-events-none fixed top-5 sm:top-6 right-6 sm:right-9 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#080b10]/70 backdrop-blur-xl px-3 py-1 text-[10px] font-mono text-slate-200">
-          <MoveHorizontal className="h-3 w-3 text-slate-300" />
-          <span>{scrubAngle !== null ? `Scrub · ${scrubAngle}°` : "Drag horizontally to scrub"}</span>
-        </div>
-      )}
     </div>
   );
 }

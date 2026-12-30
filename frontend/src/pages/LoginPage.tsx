@@ -9,6 +9,7 @@ import {
   EyeOff,
   Film,
   Gauge,
+  MoveHorizontal,
   Pause,
   Play,
   Sun,
@@ -84,6 +85,7 @@ export function LoginPage() {
   const [motionOn, setMotionOn] = useState(true);
   const [lowKeyTone, setLowKeyTone] = useState(true);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const [scrubAngle, setScrubAngle] = useState<number | null>(null);
 
   useEffect(() => {
     api.get<DemoAccount[]>("/auth/demo-accounts").then(setDemoAccounts).catch(() => setDemoAccounts([]));
@@ -175,7 +177,7 @@ export function LoginPage() {
       className="relative min-h-screen w-full overflow-x-clip bg-[#07090d] text-white flex flex-col justify-between"
     >
       {/* REAL DSLR SHOWROOM PHOTOGRAPHS + DRAG-TO-SCRUB VIDEO STAGE */}
-      <RealCarShowcase slide={activeSlide} motionOn={motionOn} lowKeyTone={lowKeyTone} parallax={parallax} />
+      <RealCarShowcase slide={activeSlide} motionOn={motionOn} lowKeyTone={lowKeyTone} parallax={parallax} onScrubAngle={setScrubAngle} />
 
       {/* Controlled cinematic scrims */}
       <div className="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-r from-[#07090d]/55 via-[#07090d]/15 to-[#07090d]/82" />
@@ -193,6 +195,12 @@ export function LoginPage() {
             <p className="mt-0.5 text-[10px] tracking-wide text-slate-300/80">Vehicle Service System</p>
           </div>
         </div>
+        {activeSlide.videoSrc && (
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#080b10]/78 backdrop-blur-xl px-3 py-1.5 text-[11px] font-mono text-slate-100 shadow-lg">
+            <MoveHorizontal className="h-3.5 w-3.5 text-emerald-400" />
+            <span>{scrubAngle !== null ? `Scrub · ${scrubAngle}°` : "Drag horizontally to scrub"}</span>
+          </div>
+        )}
       </header>
 
       {/* Main split */}
