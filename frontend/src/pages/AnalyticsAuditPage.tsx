@@ -1,14 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { ShieldCheck, Fuel, TrendingUp, Database } from "lucide-react";
+import { AlertTriangle, Database, Fuel, RefreshCw, ShieldCheck, TrendingUp } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { formatDateTime, formatINR } from "../lib/format";
 import { Badge, Card, PageHeader, StatCard } from "../components/ui/Display";
+import { Button } from "../components/ui/FormControls";
 import { DataTable, type Column } from "../components/ui/DataTable";
 import { LoadingSpinner } from "../components/ui/Feedback";
 import { DatabaseClusterDetail } from "../components/dashboard/DatabaseClusterPanel";
 import type { AuditLog, DashboardSummary, DatabaseClusterStatus } from "../types";
+
+const TOOLTIP_STYLE = {
+  background: "var(--bg-surface)",
+  border: "1px solid var(--border-strong)",
+  borderRadius: 12,
+  fontSize: 12,
+  color: "var(--text-primary)",
+  backdropFilter: "blur(16px)",
+};
 
 export function AnalyticsAuditPage() {
   const { canManage } = useAuth();
@@ -16,7 +26,27 @@ export function AnalyticsAuditPage() {
   const [cluster, setCluster] = useState<DatabaseClusterStatus | null>(null);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [s, c, l] = await Promise.all([
+        api.get<DashboardSummary>("/analytics/dashboard"),
+        api.get<DatabaseClusterStatus>("/system/databases"),
+        canManage ? api.get<AuditLog[]>("/audit-logs?limit=40") : Promise.resolve([]),
+      ]);
+      setSummary(s);
+      setCluster(c);
+      setLogs(l);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load analytics data.");
+    } finally {
+      setLoading(false);
+    }
+  }, [canManage]);
 
   const loadCluster = useCallback(async () => {
     setRefreshing(true);
@@ -28,21 +58,53 @@ export function AnalyticsAuditPage() {
   }, []);
 
   useEffect(() => {
-    const reqs: Promise<unknown>[] = [
-      api.get<DashboardSummary>("/analytics/dashboard").then(setSummary),
-      api.get<DatabaseClusterStatus>("/system/databases").then(setCluster),
-    ];
-    if (canManage) reqs.push(api.get<AuditLog[]>("/audit-logs?limit=40").then(setLogs));
-    Promise.all(reqs).finally(() => setLoading(false));
-  }, [canManage]);
+    void loadAll();
+  }, [loadAll]);
 
-  if (loading || !summary) return <LoadingSpinner label="Inspecting analytics & database cluster..." />;
+  if (loading) return <LoadingSpinner label="Inspecting analytics & database cluster..." />;
+
+  if (error || !summary) {
+    return (
+      <div className="surface-card p-8 text-center space-y-4 max-w-lg mx-auto mt-12">
+        <AlertTriangle className="h-8 w-8 mx-auto text-amber-400" />
+        <div className="space-y-1">
+          <h1 className="font-[var(--font-display)] text-lg font-semibold text-[var(--text-primary)]">
+            Unable to load analytics
+          </h1>
+          <p className="text-sm text-[var(--text-muted)]">{error || "Telemetry service is unavailable."}</p>
+        </div>
+        <Button onClick={() => void loadAll()}>
+          <RefreshCw className="h-4 w-4" /> Retry
+        </Button>
+      </div>
+    );
+  }
 
   const auditCols: Column<AuditLog>[] = [
-    { key: "time", header: "Timestamp", render: (l) => <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">{formatDateTime(l.created_at)}</span> },
-    { key: "actor", header: "Actor", render: (l) => <span className="text-xs font-medium">{l.actor_email}</span> },
-    { key: "action", header: "Action", render: (l) => <Badge variant="info">{l.action}</Badge> },
-    { key: "summary", header: "Summary", render: (l) => <span className="text-xs text-[var(--text-secondary)]">{l.summary}</span> },
+    {
+      key: "time",
+      header: "Timestamp",
+      sortValue: (l) => l.created_at,
+      render: (l) => <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">{formatDateTime(l.created_at)}</span>,
+    },
+    {
+      key: "actor",
+      header: "Actor",
+      sortValue: (l) => l.actor_email,
+      render: (l) => <span className="text-xs font-medium">{l.actor_email}</span>,
+    },
+    {
+      key: "action",
+      header: "Action",
+      sortValue: (l) => l.action,
+      render: (l) => <Badge variant="info">{l.action}</Badge>,
+    },
+    {
+      key: "summary",
+      header: "Summary",
+      sortValue: (l) => l.summary,
+      render: (l) => <span className="text-xs text-[var(--text-secondary)]">{l.summary}</span>,
+    },
   ];
 
   return (
@@ -65,9 +127,9 @@ export function AnalyticsAuditPage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={summary.top_services} layout="vertical" margin={{ left: 24 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: "#8b9bb4" }} tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} />
-                <YAxis type="category" dataKey="name" width={145} tick={{ fontSize: 10, fill: "#8b9bb4" }} />
-                <Tooltip contentStyle={{ background: "#0e141f", border: "1px solid rgba(148,163,184,0.22)", borderRadius: 12, fontSize: 12 }} formatter={(v: number) => formatINR(v)} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: "var(--text-muted)" }} tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} />
+                <YAxis type="category" dataKey="name" width={145} tick={{ fontSize: 10, fill: "var(--text-muted)" }} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => formatINR(v)} />
                 <Bar dataKey="revenue" name="Revenue" fill="#22d3ee" radius={[0, 6, 6, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
@@ -80,9 +142,9 @@ export function AnalyticsAuditPage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={summary.mechanic_workload}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
-                <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#8b9bb4" }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#8b9bb4" }} />
-                <Tooltip contentStyle={{ background: "#0e141f", border: "1px solid rgba(148,163,184,0.22)", borderRadius: 12, fontSize: 12 }} />
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: "var(--text-muted)" }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "var(--text-muted)" }} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Bar dataKey="active_orders" name="Active Orders" fill="#22d3ee" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                 <Bar dataKey="completed_orders" name="Completed" fill="#10b981" radius={[6, 6, 0, 0]} isAnimationActive={false} />
