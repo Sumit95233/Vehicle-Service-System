@@ -1,33 +1,67 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   EyeOff,
   Gauge,
-  RotateCcw,
-  RotateCw,
-  ScanLine,
-  ZoomIn,
-  ZoomOut,
+  Pause,
+  Play,
+  Sun,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api } from "../lib/api";
 import { cn, humanizeStatus } from "../lib/format";
-import { BMW_PAINTS, type CarShowcaseHandle } from "../components/three/CarShowcase3D";
 import type { DemoAccount } from "../types";
 
-const CarShowcase3D = lazy(() =>
-  import("../components/three/CarShowcase3D").then((m) => ({ default: m.CarShowcase3D }))
-);
+interface RealCarSlide {
+  id: string;
+  label: string;
+  spec: string;
+  src: string;
+  objectPosition: string;
+  toneLowKey: string;
+  toneStudio: string;
+}
+
+const REAL_CAR_SLIDES: RealCarSlide[] = [
+  {
+    id: "porsche_gt2rs",
+    label: "Porsche 911 GT2 RS",
+    spec: "Showroom · Clubsport",
+    src: "/images/cars/porsche-gt2rs.jpg",
+    objectPosition: "36% 58%",
+    toneLowKey: "brightness(0.84) saturate(0.82) contrast(1.06)",
+    toneStudio: "brightness(0.96) saturate(0.92) contrast(1.03)",
+  },
+  {
+    id: "bmw_m4",
+    label: "BMW M4 Competition",
+    spec: "G82 · Toronto Red",
+    src: "/images/cars/bmw-m4.jpg",
+    objectPosition: "28% 58%",
+    toneLowKey: "brightness(0.72) saturate(0.74) contrast(1.08)",
+    toneStudio: "brightness(0.88) saturate(0.88) contrast(1.04)",
+  },
+  {
+    id: "mercedes_cls",
+    label: "Mercedes-Benz Studio",
+    spec: "Low-key · Silhouette",
+    src: "/images/cars/mercedes-studio.jpg",
+    objectPosition: "38% 56%",
+    toneLowKey: "brightness(0.86) saturate(0.80) contrast(1.06)",
+    toneStudio: "brightness(1.0) saturate(0.90) contrast(1.02)",
+  },
+];
 
 export function LoginPage() {
   const { login, register } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
-  const showcaseRef = useRef<CarShowcaseHandle>(null);
 
   const [mode, setMode] = useState<"login" | "register">("login");
   const [fullName, setFullName] = useState("");
@@ -37,13 +71,35 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
-  const [selectedPaint, setSelectedPaint] = useState("iom_green");
-  const [orbitOn, setOrbitOn] = useState(true);
-  const [scanOn, setScanOn] = useState(false);
+
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [motionOn, setMotionOn] = useState(true);
+  const [lowKeyTone, setLowKeyTone] = useState(true);
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     api.get<DemoAccount[]>("/auth/demo-accounts").then(setDemoAccounts).catch(() => setDemoAccounts([]));
   }, []);
+
+  // Gentle auto-advance only when Motion is enabled
+  useEffect(() => {
+    if (!motionOn) return;
+    const timer = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % REAL_CAR_SLIDES.length);
+    }, 9000);
+    return () => window.clearInterval(timer);
+  }, [motionOn]);
+
+  function handleMouseMove(e: MouseEvent<HTMLDivElement>) {
+    if (!motionOn) return;
+    const nx = e.clientX / Math.max(window.innerWidth, 1) - 0.5;
+    const ny = e.clientY / Math.max(window.innerHeight, 1) - 0.5;
+    setParallax({ x: -nx * 14, y: -ny * 8 });
+  }
+
+  function stepSlide(delta: number) {
+    setSlideIdx((prev) => (prev + delta + REAL_CAR_SLIDES.length) % REAL_CAR_SLIDES.length);
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -79,28 +135,55 @@ export function LoginPage() {
     }
   }
 
-  const activePaintObj = BMW_PAINTS.find((p) => p.id === selectedPaint) || BMW_PAINTS[0];
+  const activeSlide = REAL_CAR_SLIDES[slideIdx];
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip bg-[#06090f] text-white flex flex-col justify-between">
-      {/* FULL-BLEED 3D BMW M4 STUDIO BACKGROUND */}
-      <Suspense fallback={<div className="fixed inset-0 bg-[#06090f]" />}>
-        <CarShowcase3D
-          ref={showcaseRef}
-          className="fixed inset-0 w-full h-full z-0"
-          showroomMode
-          showHud={false}
-          showControls={false}
-          defaultPaletteId="iom_green"
-        />
-      </Suspense>
+    <div
+      onMouseMove={handleMouseMove}
+      onMouseLeave={() => setParallax({ x: 0, y: 0 })}
+      className="relative min-h-screen w-full overflow-x-clip bg-[#07090d] text-white flex flex-col justify-between"
+    >
+      {/* FULL-BLEED REAL DSLR AUTOMOTIVE PHOTOGRAPH SHOWCASE */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#07090d]">
+        <AnimatePresence mode="sync">
+          <motion.div
+            key={activeSlide.id}
+            initial={{ opacity: 0, scale: 1.05 }}
+            animate={{
+              opacity: 1,
+              scale: motionOn ? 1.07 : 1.02,
+              x: motionOn ? parallax.x : 0,
+              y: motionOn ? parallax.y : 0,
+            }}
+            exit={{ opacity: 0 }}
+            transition={{
+              opacity: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
+              scale: { duration: motionOn ? 14 : 0.6, ease: "easeOut" },
+              x: { type: "spring", stiffness: 55, damping: 18 },
+              y: { type: "spring", stiffness: 55, damping: 18 },
+            }}
+            className="absolute inset-[-18px]"
+          >
+            <img
+              src={activeSlide.src}
+              alt={activeSlide.label}
+              draggable={false}
+              className="h-full w-full object-cover select-none transition-[filter] duration-500"
+              style={{
+                objectPosition: activeSlide.objectPosition,
+                filter: lowKeyTone ? activeSlide.toneLowKey : activeSlide.toneStudio,
+              }}
+            />
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
-      {/* Subtle directional scrims so typography and form stay crisp while the car breathes */}
-      <div className="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-r from-[#05080d]/35 via-transparent to-[#05080d]/72" />
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-24 z-[1] bg-gradient-to-b from-[#05080d]/72 to-transparent" />
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 h-28 z-[1] bg-gradient-to-t from-[#05080d]/85 to-transparent" />
+      {/* Controlled cinematic scrims — preserve real photo clarity while keeping typography & form crisp */}
+      <div className="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-r from-[#07090d]/55 via-[#07090d]/15 to-[#07090d]/82" />
+      <div className="pointer-events-none fixed inset-x-0 top-0 h-32 z-[1] bg-gradient-to-b from-[#07090d]/75 to-transparent" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 h-36 z-[1] bg-gradient-to-t from-[#07090d]/85 to-transparent" />
 
-      {/* Minimal brand header — no fake navigation links on a login page */}
+      {/* Minimal brand header */}
       <header className="relative z-20 flex items-center justify-between px-6 sm:px-9 pt-5 sm:pt-6 pointer-events-none">
         <div className="pointer-events-auto flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-slate-950 shadow-sm">
@@ -108,104 +191,100 @@ export function LoginPage() {
           </div>
           <div className="leading-none">
             <p className="font-[var(--font-display)] text-[15px] font-semibold tracking-tight text-white">AutoPulse</p>
-            <p className="mt-0.5 text-[10px] tracking-wide text-slate-400">Vehicle Service System</p>
+            <p className="mt-0.5 text-[10px] tracking-wide text-slate-300/80">Vehicle Service System</p>
           </div>
         </div>
       </header>
 
-      {/* Main split: unobstructed BMW M4 left | clean minimal Sign in card right */}
+      {/* Main split: real showroom car left | clean minimal Sign in card right */}
       <main className="relative z-10 flex-1 grid lg:grid-cols-12 items-stretch gap-6 px-6 sm:px-9 py-4 pointer-events-none">
-        {/* Left showcase space + restrained bottom control pill */}
         <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-between min-h-[210px] sm:min-h-[280px] lg:min-h-0">
           <div className="pt-2 lg:pt-6 max-w-md">
             <h1 className="font-[var(--font-display)] text-2xl sm:text-3xl font-semibold tracking-tight text-white/95 drop-shadow-[0_2px_18px_rgba(0,0,0,0.85)]">
               Fleet &amp; workshop portal.
             </h1>
-            <p className="mt-1.5 text-xs sm:text-[13px] text-slate-300/80 drop-shadow-[0_1px_8px_rgba(0,0,0,0.9)]">
+            <p className="mt-1.5 text-xs sm:text-[13px] text-slate-200/85 drop-shadow-[0_1px_10px_rgba(0,0,0,0.9)]">
               Jobs, bays, inventory, and GST billing — unified in one workspace.
             </p>
           </div>
 
+          {/* Clean bottom showroom control bar */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
-            className="pointer-events-auto self-start mt-4 lg:mt-0 flex flex-wrap items-center gap-1 rounded-2xl sm:rounded-full border border-white/10 bg-[#090d14]/70 backdrop-blur-xl px-2.5 py-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.85)]"
+            className="pointer-events-auto self-start mt-4 lg:mt-0 flex flex-wrap items-center gap-1.5 rounded-2xl sm:rounded-full border border-white/12 bg-[#080b10]/72 backdrop-blur-xl px-2.5 py-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.85)]"
           >
-            <div className="flex items-center gap-1.5 pr-1.5" aria-label="Vehicle paint">
-              {BMW_PAINTS.map((pt) => (
+            <button
+              type="button"
+              onClick={() => stepSlide(-1)}
+              aria-label="Previous vehicle photo"
+              title="Previous photo"
+              className="rounded-full p-1 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+
+            <div className="flex items-center gap-1" role="tablist" aria-label="Showroom vehicle">
+              {REAL_CAR_SLIDES.map((slide, idx) => (
                 <button
-                  key={pt.id}
+                  key={slide.id}
                   type="button"
-                  title={pt.label}
-                  onClick={() => {
-                    setSelectedPaint(pt.id);
-                    showcaseRef.current?.setPaintById(pt.id);
-                  }}
+                  role="tab"
+                  aria-selected={idx === slideIdx}
+                  onClick={() => setSlideIdx(idx)}
+                  title={slide.label}
                   className={cn(
-                    "h-3.5 w-3.5 rounded-full border transition-transform cursor-pointer",
-                    selectedPaint === pt.id ? "border-white scale-120 ring-2 ring-white/25" : "border-white/30 hover:scale-110"
+                    "h-1.5 rounded-full transition-all duration-300 cursor-pointer",
+                    idx === slideIdx ? "w-5 bg-white" : "w-1.5 bg-white/35 hover:bg-white/60"
                   )}
-                  style={{ background: pt.swatch }}
                 />
               ))}
-              <span className="hidden xl:inline pl-1 text-[11px] text-slate-300 whitespace-nowrap">
-                {activePaintObj.label}
-              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => stepSlide(1)}
+              aria-label="Next vehicle photo"
+              title="Next photo"
+              className="rounded-full p-1 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+
+            <span className="hidden sm:inline-block h-3.5 w-px bg-white/14 mx-0.5" />
+
+            <div className="px-1 leading-tight">
+              <span className="text-[11px] font-medium text-white whitespace-nowrap">{activeSlide.label}</span>
+              <span className="hidden xl:inline text-[10px] text-slate-400 ml-2 whitespace-nowrap">{activeSlide.spec}</span>
             </div>
 
             <span className="hidden sm:inline-block h-3.5 w-px bg-white/14 mx-0.5" />
 
             <button
               type="button"
-              title="Reset view"
-              onClick={() => showcaseRef.current?.resetView()}
-              className="rounded-full p-1.5 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-              aria-label="Reset view"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              title="Zoom out"
-              onClick={() => showcaseRef.current?.zoomOut()}
-              className="rounded-full p-1.5 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-              aria-label="Zoom out"
-            >
-              <ZoomOut className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              title="Zoom in"
-              onClick={() => showcaseRef.current?.zoomIn()}
-              className="rounded-full p-1.5 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-              aria-label="Zoom in"
-            >
-              <ZoomIn className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              title="Toggle rotation"
-              onClick={() => setOrbitOn(showcaseRef.current?.toggleOrbit() ?? !orbitOn)}
+              onClick={() => setLowKeyTone((v) => !v)}
+              title={lowKeyTone ? "Switch to brighter studio tone" : "Switch to low-key dark tone"}
               className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
-                orbitOn ? "bg-white/14 text-white" : "text-slate-300 hover:bg-white/10"
+                "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                lowKeyTone ? "text-slate-300 hover:bg-white/10" : "bg-white/14 text-white"
               )}
             >
-              <RotateCw className={cn("h-3 w-3", orbitOn && "animate-spin")} style={{ animationDuration: "12s" }} />
-              <span>Rotate</span>
+              <Sun className="h-3 w-3" />
+              <span>{lowKeyTone ? "Low-key" : "Studio"}</span>
             </button>
+
             <button
               type="button"
-              title="Toggle diagnostic scan"
-              onClick={() => setScanOn(showcaseRef.current?.toggleScan() ?? !scanOn)}
+              onClick={() => setMotionOn((v) => !v)}
+              title={motionOn ? "Pause slideshow & parallax" : "Play slideshow & parallax"}
               className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
-                scanOn ? "bg-sky-500/25 text-sky-200" : "text-slate-300 hover:bg-white/10"
+                "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                motionOn ? "bg-white/14 text-white" : "text-slate-300 hover:bg-white/10"
               )}
             >
-              <ScanLine className="h-3 w-3" />
-              <span>Scan</span>
+              {motionOn ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+              <span>{motionOn ? "Auto" : "Paused"}</span>
             </button>
           </motion.div>
         </div>
@@ -216,7 +295,7 @@ export function LoginPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-auto w-full max-w-[380px] rounded-2xl border border-white/10 bg-[#0b1017]/82 backdrop-blur-2xl p-6 sm:p-7 shadow-[0_24px_64px_-20px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.08)]"
+            className="pointer-events-auto w-full max-w-[380px] rounded-2xl border border-white/12 bg-[#090c11]/82 backdrop-blur-2xl p-6 sm:p-7 shadow-[0_24px_64px_-20px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,255,255,0.08)]"
           >
             <div>
               <h2 className="font-[var(--font-display)] text-2xl font-semibold tracking-tight text-white">
@@ -298,10 +377,10 @@ export function LoginPage() {
 
             {mode === "login" && demoAccounts.length > 0 && (
               <div className="mt-5 space-y-2.5">
-                <div className="flex items-center gap-3 text-[11px] text-slate-500">
-                  <span className="h-px flex-1 bg-white/10" />
+                <div className="flex items-center gap-3 text-[11px] text-slate-400">
+                  <span className="h-px flex-1 bg-white/12" />
                   Demo accounts
-                  <span className="h-px flex-1 bg-white/10" />
+                  <span className="h-px flex-1 bg-white/12" />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {demoAccounts.map((acc) => (
@@ -310,7 +389,7 @@ export function LoginPage() {
                       type="button"
                       disabled={submitting}
                       onClick={() => quickLogin(acc)}
-                      className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 text-left text-[11px] hover:border-white/25 hover:bg-white/[0.08] transition-colors cursor-pointer truncate"
+                      className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2 text-left text-[11px] hover:border-white/25 hover:bg-white/[0.09] transition-colors cursor-pointer truncate"
                     >
                       <span className="font-semibold text-white">{humanizeStatus(acc.role)}</span>
                       <span className="block text-[10px] text-slate-400 truncate">{acc.name}</span>
@@ -331,10 +410,10 @@ export function LoginPage() {
         </div>
       </main>
 
-      {/* Clean minimal footer — honest attribution only */}
-      <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-6 sm:px-9 py-3.5 text-[11px] text-slate-500 border-t border-white/[0.06]">
+      {/* Minimal footer */}
+      <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-6 sm:px-9 py-3.5 text-[11px] text-slate-400/80 border-t border-white/[0.07]">
         <span>AutoPulse · Vehicle Service System</span>
-        <span>3D model: BMW G82 M4 ADRO by heynic / vecarz (CC BY 4.0) · HDRI: Poly Haven (CC0)</span>
+        <span>Photography: Unsplash (Free License)</span>
       </footer>
     </div>
   );
