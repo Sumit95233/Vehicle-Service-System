@@ -31,10 +31,12 @@ export function InventoryPage() {
       if (search.trim()) qs.set("search", search.trim());
       if (lowStockOnly) qs.set("low_stock_only", "true");
       setParts(await api.get<Part[]>(`/parts?${qs}`));
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Failed to load inventory", "error");
     } finally {
       setLoading(false);
     }
-  }, [search, lowStockOnly]);
+  }, [search, lowStockOnly, notify]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -68,12 +70,12 @@ export function InventoryPage() {
   }
 
   const columns: Column<Part>[] = [
-    { key: "sku", header: "SKU", render: (p) => <span className="font-mono text-xs text-[var(--accent)]">{p.sku}</span> },
-    { key: "name", header: "Part Name", render: (p) => <div><p className="font-medium">{p.name}</p><p className="text-xs text-[var(--text-muted)]">{p.brand || "OEM"} · Bin {p.bin_location || "—"}</p></div> },
-    { key: "cat", header: "Category", render: (p) => <Badge>{p.category}</Badge> },
-    { key: "price", header: "Selling Price", render: (p) => <span className="text-xs font-semibold tabular-nums">{formatINR(p.unit_price)}</span> },
+    { key: "sku", header: "SKU", sortValue: (p) => p.sku, render: (p) => <span className="font-mono text-xs text-[var(--accent)]">{p.sku}</span> },
+    { key: "name", header: "Part Name", sortValue: (p) => p.name, render: (p) => <div><p className="font-medium">{p.name}</p><p className="text-xs text-[var(--text-muted)]">{p.brand || "OEM"} · Bin {p.bin_location || "—"}</p></div> },
+    { key: "cat", header: "Category", sortValue: (p) => p.category, render: (p) => <Badge>{p.category}</Badge> },
+    { key: "price", header: "Selling Price", sortValue: (p) => p.unit_price, render: (p) => <span className="text-xs font-semibold tabular-nums">{formatINR(p.unit_price)}</span> },
     {
-      key: "stock", header: "On Hand",
+      key: "stock", header: "On Hand", sortValue: (p) => p.quantity_in_stock,
       render: (p) => (
         <div className="flex items-center gap-2">
           <span className={`font-semibold tabular-nums ${p.is_low_stock ? "text-amber-400" : "text-emerald-400"}`}>{p.quantity_in_stock}</span>

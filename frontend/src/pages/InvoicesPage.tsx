@@ -28,10 +28,12 @@ export function InvoicesPage() {
     try {
       const qs = statusFilter ? `?status=${statusFilter}` : "";
       setInvoices(await api.get<Invoice[]>(`/invoices${qs}`));
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Failed to load invoices", "error");
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, notify]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -53,12 +55,12 @@ export function InvoicesPage() {
   }
 
   const columns: Column<Invoice>[] = [
-    { key: "num", header: "Invoice #", render: (i) => <div className="whitespace-nowrap"><p className="font-mono text-xs font-semibold text-[var(--accent)]">{i.invoice_number}</p><p className="text-[11px] font-mono text-[var(--text-muted)]">{i.order_number}</p></div> },
-    { key: "cust", header: "Customer / Vehicle", render: (i) => <div className="min-w-[180px]"><p className="font-medium text-xs whitespace-nowrap">{i.customer_name}</p><div className="flex flex-wrap items-center gap-1.5 mt-1"><LicensePlate plate={i.registration_number} size="xs" /><span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">{i.vehicle_label}</span></div></div> },
-    { key: "issued", header: "Issued", render: (i) => <span className="text-xs text-[var(--text-muted)] whitespace-nowrap">{formatDate(i.issued_date)}</span> },
-    { key: "total", header: "Total (incl. GST)", render: (i) => <div className="whitespace-nowrap"><p className="text-xs font-semibold tabular-nums">{formatINRPrecise(i.total_amount)}</p><p className="text-[10px] tabular-nums text-[var(--text-muted)]">GST {formatINRPrecise(i.cgst_amount + i.sgst_amount)}</p></div> },
-    { key: "bal", header: "Balance Due", render: (i) => <span className={`text-xs font-semibold tabular-nums ${i.balance_due > 0 ? "text-amber-400" : "text-emerald-400"}`}>{formatINRPrecise(i.balance_due)}</span> },
-    { key: "status", header: "Status", render: (i) => <StatusPill status={i.status} /> },
+    { key: "num", header: "Invoice #", sortValue: (i) => i.invoice_number, render: (i) => <div className="whitespace-nowrap"><p className="font-mono text-xs font-semibold text-[var(--accent)]">{i.invoice_number}</p><p className="text-[11px] font-mono text-[var(--text-muted)]">{i.order_number}</p></div> },
+    { key: "cust", header: "Customer / Vehicle", sortValue: (i) => i.customer_name || "", render: (i) => <div className="min-w-[180px]"><p className="font-medium text-xs whitespace-nowrap">{i.customer_name}</p><div className="flex flex-wrap items-center gap-1.5 mt-1"><LicensePlate plate={i.registration_number} size="xs" /><span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">{i.vehicle_label}</span></div></div> },
+    { key: "issued", header: "Issued", sortValue: (i) => i.issued_date, render: (i) => <span className="text-xs text-[var(--text-muted)] whitespace-nowrap">{formatDate(i.issued_date)}</span> },
+    { key: "total", header: "Total (incl. GST)", sortValue: (i) => i.total_amount, render: (i) => <div className="whitespace-nowrap"><p className="text-xs font-semibold tabular-nums">{formatINRPrecise(i.total_amount)}</p><p className="text-[10px] tabular-nums text-[var(--text-muted)]">GST {formatINRPrecise(i.cgst_amount + i.sgst_amount)}</p></div> },
+    { key: "bal", header: "Balance Due", sortValue: (i) => i.balance_due, render: (i) => <span className={`text-xs font-semibold tabular-nums ${i.balance_due > 0 ? "text-amber-400" : "text-emerald-400"}`}>{formatINRPrecise(i.balance_due)}</span> },
+    { key: "status", header: "Status", sortValue: (i) => i.status, render: (i) => <StatusPill status={i.status} /> },
     {
       key: "actions", header: "",
       render: (i) => (

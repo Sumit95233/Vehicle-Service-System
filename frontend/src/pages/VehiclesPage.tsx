@@ -79,7 +79,7 @@ export function VehiclesPage() {
 
   const columns: Column<Vehicle>[] = [
     {
-      key: "plate", header: "Registration",
+      key: "plate", header: "Registration", sortValue: (v) => v.registration_number,
       render: (v) => (
         <div>
           <LicensePlate plate={v.registration_number} size="xs" />
@@ -88,7 +88,7 @@ export function VehiclesPage() {
       ),
     },
     {
-      key: "vehicle", header: "Vehicle",
+      key: "vehicle", header: "Vehicle", sortValue: (v) => `${v.year} ${v.make} ${v.model}`,
       render: (v) => (
         <div>
           <p className="font-medium text-[var(--text-primary)]">{v.year} {v.make} {v.model}</p>
@@ -97,19 +97,19 @@ export function VehiclesPage() {
       ),
     },
     {
-      key: "fuel", header: "Fuel",
+      key: "fuel", header: "Fuel", sortValue: (v) => v.fuel_type,
       render: (v) => <Badge variant={v.fuel_type === "electric" ? "success" : "neutral"}>{humanizeStatus(v.fuel_type)}</Badge>,
     },
     {
-      key: "odometer", header: "Odometer",
+      key: "odometer", header: "Odometer", sortValue: (v) => v.odometer_km,
       render: (v) => <span className="inline-flex items-center gap-1 text-xs tabular-nums text-[var(--text-secondary)]"><Gauge className="h-3.5 w-3.5" /> {formatNumber(v.odometer_km)} km</span>,
     },
     {
-      key: "insurance", header: "Insurance Exp.",
+      key: "insurance", header: "Insurance Exp.", sortValue: (v) => v.insurance_expiry || "",
       render: (v) => <span className="text-xs text-[var(--text-muted)]">{formatDate(v.insurance_expiry)}</span>,
     },
     {
-      key: "status", header: "Status",
+      key: "status", header: "Status", sortValue: (v) => v.status,
       render: (v) => <StatusPill status={v.status} />,
     },
   ];
