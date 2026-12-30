@@ -40,6 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         setPaletteOpen((v) => !v);
       } else if (e.key === "Escape") {
         setPaletteOpen(false);
+        setSidebarOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -136,6 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen flex relative">
+      <a href="#main-content" className="skip-link no-print">Skip to main content</a>
       <FluidBackdrop />
       <aside className="no-print hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col border-r border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-md sticky top-0 h-screen">
         {sidebarContent}
@@ -197,7 +199,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1480px] w-full mx-auto min-w-0">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1480px] w-full mx-auto min-w-0 focus:outline-none">
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 6 }}

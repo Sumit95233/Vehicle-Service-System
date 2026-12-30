@@ -291,3 +291,34 @@ html, body {
 .btn-cyber-glow:hover::after {
   animation: sheen-slide 0.85s ease;
 }
+
+
+/* Accessible skip-to-content link & crisp keyboard focus rings */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  border-radius: 10px;
+  background: var(--text-primary);
+  color: var(--bg-canvas);
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  transition: top 0.15s ease;
+}
+.skip-link:focus {
+  top: 14px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

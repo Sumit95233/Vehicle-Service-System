@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { cn } from "../../lib/format";
@@ -19,6 +19,7 @@ export function Modal({
   size?: "sm" | "md" | "lg" | "xl";
   children: ReactNode;
 }) {
+  const titleId = useId();
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
@@ -48,6 +49,7 @@ export function Modal({
           <motion.div
             role="dialog"
             aria-modal="true"
+            aria-labelledby={titleId}
             initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 6 }}
@@ -62,7 +64,7 @@ export function Modal({
           >
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-color)] px-5 sm:px-6 py-4">
               <div className="min-w-0">
-                <h2 className="font-[var(--font-display)] text-lg font-semibold text-[var(--text-primary)] truncate">{title}</h2>
+                <h2 id={titleId} className="font-[var(--font-display)] text-lg font-semibold text-[var(--text-primary)] truncate">{title}</h2>
                 {subtitle && <p className="mt-0.5 text-xs text-[var(--text-muted)]">{subtitle}</p>}
               </div>
               <button
