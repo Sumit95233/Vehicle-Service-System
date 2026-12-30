@@ -334,7 +334,7 @@ export function LoginPage() {
       {/* Clean minimal footer — honest attribution only */}
       <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-6 sm:px-9 py-3.5 text-[11px] text-slate-500 border-t border-white/[0.06]">
         <span>AutoPulse · Vehicle Service System</span>
-        <span>3D model: BMW M4 Competition by SRT Performance (CC BY 4.0)</span>
+        <span>3D model: BMW G82 M4 ADRO by heynic / vecarz (CC BY 4.0) · HDRI: Poly Haven (CC0)</span>
       </footer>
     </div>
   );

@@ -22,7 +22,7 @@ export interface BmwPaint {
 }
 
 export const BMW_PAINTS: BmwPaint[] = [
-  { id: "iom_green", label: "Isle of Man Green", hex: "#0c6e4e", metalness: 0.72, roughness: 0.20, clearcoat: 1.0, accent: "#14b8a6", swatch: "linear-gradient(135deg,#10b981,#06402f)" },
+  { id: "iom_green", label: "Isle of Man Green", hex: "#096043", metalness: 0.80, roughness: 0.18, clearcoat: 1.0, accent: "#14b8a6", swatch: "linear-gradient(135deg,#10b981,#06402f)" },
   { id: "sapphire", label: "Black Sapphire", hex: "#11161f", metalness: 0.88, roughness: 0.16, clearcoat: 1.0, accent: "#38bdf8", swatch: "linear-gradient(135deg,#334155,#05070c)" },
   { id: "portimao", label: "Frozen Portimao Blue", hex: "#104599", metalness: 0.68, roughness: 0.34, clearcoat: 0.42, accent: "#38bdf8", swatch: "linear-gradient(135deg,#38bdf8,#172554)" },
   { id: "toronto", label: "Toronto Red", hex: "#a31919", metalness: 0.76, roughness: 0.20, clearcoat: 1.0, accent: "#f97316", swatch: "linear-gradient(135deg,#ef4444,#5c0b0b)" },
@@ -92,7 +92,7 @@ function computeTireFootprints(model: THREE.Object3D, targetSpace: THREE.Object3
   model.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const isTire = mats.some((m) => (m.name || "").toLowerCase().includes("m8rim001"));
+    const isTire = mats.some((m) => { const n = (m.name || "").toLowerCase(); return n.includes("tireblur") || n.includes("m8rim001"); });
     if (!isTire) return;
 
     const pos = obj.geometry.getAttribute("position");
@@ -204,7 +204,7 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = showroomMode ? 1.22 : 1.14;
+    renderer.toneMappingExposure = showroomMode ? 0.92 : 0.88;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -214,9 +214,11 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
     scene.background = new THREE.Color(0x06090f);
     scene.fog = new THREE.Fog(0x06090f, showroomMode ? 15 : 11, showroomMode ? 36 : 26);
 
-    const studioEnv = createStudioEnvironment(renderer);
+    const studioEnv = createStudioEnvironment(renderer, (hdrTex) => {
+      scene.environment = hdrTex;
+    });
     scene.environment = studioEnv.texture;
-    scene.environmentIntensity = showroomMode ? 1.38 : 1.24;
+    scene.environmentIntensity = showroomMode ? 0.80 : 0.76;
 
     // Position car left-of-center on desktop /login; center cleanly & pull back on portrait/mobile/tablet!
     const stageShiftX = showroomMode ? -0.68 : 0;
@@ -449,23 +451,23 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
 
             const name = (m.name || "").toLowerCase();
 
-            // 1. Body shell paint panels (all 4 materials unified so full car switches paint cleanly)
-            if (name.includes("body151") || name.includes("mesheszx1") || name.includes("white41") || name.includes("livery")) {
+            // 1. Primary Body Paint Shell (ADRO G82: painttnr)
+            if (name.includes("painttnr") || name.includes("body151") || name.includes("mesheszx1") || name.includes("white41") || name.includes("livery")) {
               const phys = new THREE.MeshPhysicalMaterial({
                 color: m.color.clone(),
                 map: m.map,
                 normalMap: flakeMaps.normalMap,
-                normalScale: new THREE.Vector2(0.06, 0.06),
+                normalScale: new THREE.Vector2(0.03, 0.03),
                 roughnessMap: flakeMaps.roughnessMap,
-                metalness: 0.74,
-                roughness: 0.20,
+                metalness: 0.80,
+                roughness: 0.18,
                 clearcoat: 1.0,
-                clearcoatRoughness: 0.032,
-                iridescence: 0.14,
+                clearcoatRoughness: 0.035,
+                iridescence: 0.12,
                 iridescenceIOR: 1.38,
                 specularIntensity: 1.0,
                 reflectivity: 1.0,
-                envMapIntensity: 1.62,
+                envMapIntensity: 1.35,
               });
               phys.name = m.name;
               origBody.set(phys, { color: m.color.clone(), map: m.map });
@@ -473,171 +475,171 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
               return phys;
             }
 
-            // 2. Outer headlight & taillight clear polycarbonate glass
-            if (name.includes("headlight51")) {
-              const glass = new THREE.MeshPhysicalMaterial({
-                color: 0x0a0e14,
+            // 2. Secondary trim (Coloured_Material_008) — stealth satin obsidian trim
+            if (name.includes("coloured")) {
+              const phys = new THREE.MeshPhysicalMaterial({
+                color: 0x14181f,
+                metalness: 0.45,
+                roughness: 0.32,
+                clearcoat: 0.65,
+                clearcoatRoughness: 0.14,
+                envMapIntensity: 0.50,
+              });
+              phys.name = m.name;
+              return phys;
+            }
+
+            // 3. Real smoked translucent cabin & headlamp glass (lets real 3D interior shine through!)
+            if (name.includes("window")) {
+              const win = new THREE.MeshPhysicalMaterial({
+                color: 0x05080f,
                 metalness: 0.08,
-                roughness: 0.04,
+                roughness: 0.03,
                 clearcoat: 1.0,
                 clearcoatRoughness: 0.02,
                 transparent: true,
-                opacity: 0.24,
-                envMapIntensity: 1.6,
+                opacity: 0.42,
+                envMapIntensity: 1.65,
                 depthWrite: false,
-              });
-              glass.name = m.name;
-              return glass;
-            }
-
-            // 3. Smoked automotive cabin windows
-            if (name.includes("window")) {
-              const win = new THREE.MeshPhysicalMaterial({
-                color: 0x03050a,
-                metalness: 0.10,
-                roughness: 0.06,
-                clearcoat: 1.0,
-                clearcoatRoughness: 0.03,
-                transparent: true,
-                opacity: 0.92,
-                envMapIntensity: 0.95,
               });
               win.name = m.name;
               return win;
             }
 
-            // 4. Tires MUST be matched BEFORE forged rims (`m8rim001` vs `m8rim`) — matte vulcanized rubber!
-            if (name.includes("m8rim001")) {
-              m.color.set(0x454950);
+            // 4. Real normal-mapped vulcanized rubber tires (ADRO tireblur + legacy m8rim001)
+            if (name.includes("tireblur") || name.includes("m8rim001")) {
+              m.color.set(0x2e3136);
               m.metalness = 0.02;
-              m.roughness = 0.88;
-              m.envMapIntensity = 0.22;
+              m.roughness = 0.90;
+              m.envMapIntensity = 0.16;
               m.needsUpdate = true;
               return m;
             }
 
-            // 5. Forged M alloy rims & brake rotors
-            if (name.includes("m8rim")) {
-              m.color.set(0xbec6d2);
-              m.metalness = 0.90;
-              m.roughness = 0.22;
+            // 5. Real forged drilled brake discs
+            if (name.includes("brakedisc")) {
+              m.color.set(0xcfd4dc);
+              m.metalness = 0.92;
+              m.roughness = 0.28;
               m.envMapIntensity = 1.25;
               m.needsUpdate = true;
               return m;
             }
 
-            // 6. Brushed aluminum trim (removes Sketchfab greenish tint on chrome51)
-            if (name.includes("chrome")) {
-              m.color.set(0xc2cad4);
-              m.metalness = 0.88;
-              m.roughness = 0.24;
+            // 6. Real forged M alloy rims (rim_b uses alpha-cutout multi-spoke face!)
+            if (name.includes("rim_b")) {
+              m.color.set(0xb8c0cc);
+              m.alphaTest = 0.40;
+              m.transparent = false;
+              m.side = THREE.DoubleSide;
+              m.metalness = 0.94;
+              m.roughness = 0.18;
               m.envMapIntensity = 1.15;
               m.needsUpdate = true;
               return m;
             }
-
-            // 7. Anodized M Carbon Gold brake calipers
-            if (name.includes("caliper")) {
-              m.color.set(0xc9972c);
-              m.metalness = 0.68;
-              m.roughness = 0.26;
-              m.envMapIntensity = 1.05;
-              m.needsUpdate = true;
-              return m;
-            }
-
-            // 8. Front BMW G82 Angel-Eye DRL signatures
-            if (name === "meshesled111mtl") {
-              m.map = null;
-              m.emissiveMap = null;
-              m.color.set(0xf8fbff);
-              m.emissive = new THREE.Color(0xeaf5ff);
-              m.emissiveIntensity = 2.8;
-              m.roughness = 0.10;
-              m.needsUpdate = true;
-              return m;
-            }
-
-            // 9. Secondary LED trim / indicators (restrained, no blowout)
-            if (name === "meshesled11mtl") {
-              m.metalness = 0.2;
-              m.roughness = 0.24;
-              m.envMapIntensity = 0.8;
-              m.needsUpdate = true;
-              return m;
-            }
-
-            // 10. Front headlight chrome projector housings
-            if (name.includes("light51")) {
-              m.metalness = 0.65;
+            if (name.includes("m8rim") || name === "material") {
+              m.color.set(0x252a32);
+              m.metalness = 0.92;
               m.roughness = 0.22;
-              m.envMapIntensity = 1.1;
+              m.envMapIntensity = 1.2;
               m.needsUpdate = true;
               return m;
             }
 
-            // 11. Rear OLED ruby taillights ONLY (never lower bumper diffuser `tail71`!)
-            if (name.includes("redlight")) {
-              m.color.set(0x990f0f);
-              m.emissive = new THREE.Color(0xc91a1a);
-              m.emissiveIntensity = 1.55;
-              m.roughness = 0.14;
+            // 7. Gloss anodized M Carbon Gold brake calipers
+            if (name.includes("calliper") || name.includes("caliper")) {
+              m.color.set(0xd19b2a);
+              m.metalness = 0.72;
+              m.roughness = 0.22;
+              m.envMapIntensity = 1.2;
               m.needsUpdate = true;
               return m;
             }
 
-            // 12. Rear lower exhaust/diffuser trim
-            if (name.includes("tail71")) {
-              m.color.set(0x1b1e24);
-              m.metalness = 0.55;
-              m.roughness = 0.36;
-              m.envMapIntensity = 0.7;
-              m.needsUpdate = true;
-              return m;
-            }
-
-            // 13. Dark stealth radiator/intercooler mesh behind bumper ducts
-            if (name.includes("raidiator")) {
-              m.color.set(0x14181f);
-              m.metalness = 0.35;
-              m.roughness = 0.62;
-              m.envMapIntensity = 0.4;
-              m.needsUpdate = true;
-              return m;
-            }
-
-            // 14. Dry 2x2 twill carbon fiber (splitter, mirror caps, pillars, diffuser trim)
-            if (name.includes("black") || name.includes("pillar") || name.includes("ff41")) {
+            // 8. ADRO 2x2 twill carbon fiber aero kit (splitter, side skirts, fender blades, wing)
+            if (name.includes("carbon1")) {
               const carbon = new THREE.MeshPhysicalMaterial({
-                color: 0xffffff,
+                color: 0x555b66,
                 map: carbonMaps.map,
                 bumpMap: carbonMaps.bumpMap,
-                bumpScale: 0.008,
+                bumpScale: 0.006,
+                normalMap: m.normalMap || undefined,
                 metalness: 0.28,
-                roughness: 0.40,
-                clearcoat: 0.55,
-                clearcoatRoughness: 0.22,
-                envMapIntensity: 0.72,
+                roughness: 0.36,
+                clearcoat: 0.72,
+                clearcoatRoughness: 0.16,
+                envMapIntensity: 0.45,
               });
               carbon.name = m.name;
               return carbon;
             }
 
-            // 15. Matte black kidney grille mesh
-            if (name.includes("piggrill")) {
-              m.color.set(0x1a1e24);
-              m.metalness = 0.30;
-              m.roughness = 0.54;
-              m.envMapIntensity = 0.48;
+            // 9. Taillight ruby OLED red glass (ADRO phong1 — sits strictly at z=-2.27..-1.82 rear!)
+            if (name === "phong1" || name.includes("redlight")) {
+              m.color.set(0x990c0c);
+              m.emissive = new THREE.Color(0xd91a1a);
+              m.emissiveIntensity = 1.85;
+              m.roughness = 0.12;
+              m.metalness = 0.1;
+              m.transparent = false;
+              m.opacity = 1.0;
               m.needsUpdate = true;
               return m;
             }
 
-            // 14. Interior leather / alcantara / engine bay
-            if (name.includes("interior") || name.includes("dash") || name.includes("engine")) {
-              m.metalness = 0.05;
-              m.roughness = 0.82;
-              m.envMapIntensity = 0.35;
+            // 10. Multi-element headlights & taillights texture (subtle emissiveMap glow on LEDs only!)
+            if (name.includes("lightd")) {
+              m.emissive = new THREE.Color(0xeef6ff);
+              m.emissiveMap = m.map;
+              m.emissiveIntensity = 0.95;
+              m.roughness = 0.15;
+              m.metalness = 0.35;
+              m.envMapIntensity = 1.2;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 11. Real alpha-cutout honeycomb grilles (matte stealth black)
+            if (name.includes("grillealpha")) {
+              m.color.set(0x282d35);
+              m.alphaTest = 0.3;
+              m.side = THREE.DoubleSide;
+              m.metalness = 0.28;
+              m.roughness = 0.50;
+              m.envMapIntensity = 0.55;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 12. Solid grilles, base underbody, hood vents
+            if (name.includes("grille") || name.includes("base_material")) {
+              m.color.set(0x181c22);
+              m.metalness = 0.22;
+              m.roughness = 0.58;
+              m.envMapIntensity = 0.45;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 13. Real 3D Interior cabin, seats, steering wheel & engine bay
+            if (name.includes("interior") || name.includes("engine")) {
+              m.metalness = 0.06;
+              m.roughness = 0.80;
+              m.envMapIntensity = 0.38;
+              m.transparent = false;
+              m.opacity = 1.0;
+              m.needsUpdate = true;
+              return m;
+            }
+
+            // 14. Badges, BMW roundels, wing badges, manufacturer plate (preserve crisp textures & normals)
+            if (name.includes("badge") || name.includes("plate")) {
+              m.roughness = 0.24;
+              m.metalness = 0.55;
+              m.envMapIntensity = 1.1;
+              m.transparent = false;
+              m.alphaTest = name.includes("badge") ? 0.35 : 0;
               m.needsUpdate = true;
               return m;
             }
@@ -685,40 +687,23 @@ export const CarShowcase3D = forwardRef<CarShowcaseHandle, CarShowcase3DProps>(f
           carPivot.add(patch);
         }
 
-        // Dynamic headlight & taillight wet-floor light spill pools derived directly from GLB light meshes
-        carPivot.updateMatrixWorld(true);
-        const invPivot = new THREE.Matrix4().copy(carPivot.matrixWorld).invert();
-        const addLightSpill = (matchName: string, tex: THREE.CanvasTexture, radiusX: number, radiusZ: number, pushOut: number) => {
-          const localBox = new THREE.Box3();
-          const tmpBox = new THREE.Box3();
-          model.traverse((obj) => {
-            if (!(obj instanceof THREE.Mesh)) return;
-            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-            if (!mats.some((mm) => (mm.name || "").toLowerCase().includes(matchName))) return;
-            obj.geometry.computeBoundingBox();
-            if (!obj.geometry.boundingBox) return;
-            tmpBox.copy(obj.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(invPivot, obj.matrixWorld));
-            localBox.union(tmpBox);
-          });
-          if (localBox.isEmpty()) return;
-          const c = new THREE.Vector3();
-          localBox.getCenter(c);
-          const dir = c.clone().setY(0).normalize();
-          const spillGeo = new THREE.PlaneGeometry(radiusX, radiusZ);
-          const spillMat = new THREE.MeshBasicMaterial({
-            map: tex,
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-          });
-          const spill = new THREE.Mesh(spillGeo, spillMat);
-          spill.rotation.x = -Math.PI / 2;
-          spill.position.set(c.x + dir.x * pushOut, 0.007, c.z + dir.z * pushOut);
-          carPivot.add(spill);
-          extraDisposables.push(spillGeo, spillMat);
-        };
-        addLightSpill("meshesled111mtl", headSpillTex, 3.6, 3.0, 0.85);
-        addLightSpill("meshesredlight1mtl", tailSpillTex, 3.2, 2.8, 0.65);
+
+        // Dynamic headlight & taillight wet-floor light spills positioned at front (+Z) and rear (-Z)
+        const carLenIsX = fittedSize.x >= fittedSize.z;
+        const halfLen = (carLenIsX ? fittedSize.x : fittedSize.z) * 0.5;
+        const frontSpillGeo = new THREE.PlaneGeometry(3.8, 3.2);
+        const frontSpillMat = new THREE.MeshBasicMaterial({ map: headSpillTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+        const frontSpill = new THREE.Mesh(frontSpillGeo, frontSpillMat);
+        frontSpill.rotation.x = -Math.PI / 2;
+        frontSpill.position.set(carLenIsX ? halfLen + 0.72 : 0, 0.007, carLenIsX ? 0 : halfLen + 0.72);
+        carPivot.add(frontSpill);
+        const rearSpillGeo = new THREE.PlaneGeometry(3.2, 2.6);
+        const rearSpillMat = new THREE.MeshBasicMaterial({ map: tailSpillTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+        const rearSpill = new THREE.Mesh(rearSpillGeo, rearSpillMat);
+        rearSpill.rotation.x = -Math.PI / 2;
+        rearSpill.position.set(carLenIsX ? -(halfLen + 0.52) : 0, 0.007, carLenIsX ? 0 : -(halfLen + 0.52));
+        carPivot.add(rearSpill);
+        extraDisposables.push(frontSpillGeo, frontSpillMat, rearSpillGeo, rearSpillMat);
 
         applyPaint(stateRef.current.paint);
         setLoadProgress(100);

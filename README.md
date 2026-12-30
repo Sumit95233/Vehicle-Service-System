@@ -104,4 +104,6 @@ npm run typecheck && npm run build
 [MIT](LICENSE)
 
 ## 3D Model Credits
-- **"BMW M4 Competition M Package"** (`frontend/public/models/bmw_m4.glb`) by **SRT Performance™** on Sketchfab — licensed under [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+- **"BMW G82 M4 with Adro Kit 2022"** (`frontend/public/models/bmw_m4.glb`) by **heynic / vecarz™** on Sketchfab — licensed under [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+
+- Studio HDRI: `studio_small_09` by Poly Haven (CC0)
