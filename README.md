@@ -104,5 +104,5 @@ npm run typecheck && npm run build
 [MIT](LICENSE)
 
 ## Visual & Asset Credits
-- **3D Studio Hero** (`frontend/src/components/three/JetBlackHero3D.tsx`): Procedural Three.js sculptural centerpiece with custom GLSL Fresnel Cherry Core and architectural drafting floor shaders in **Jet Black + Smoke Grey + Cherry Red**.
+- **3D Fluid Hero** (`frontend/src/components/three/JetBlackHero3D.tsx` + `jetBlackShaders.ts`): Real-time GLSL simplex-noise ferrofluid / liquid-mercury orb with analytic finite-difference normals, mouse magnetic pull, smooth finish lerping (`Liquid Obsidian`, `Smoke Mercury`, `Cherry Ferrofluid`), `Surge` wave mode, and synchronized ripple floor in **Jet Black + Smoke Grey + Cherry Red**.
 - **Studio HDRI** (`frontend/public/env/studio.hdr`): `studio_small_09` by **Poly Haven** (CC0).

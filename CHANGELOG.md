@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.1.0] - 2026-12-30
+### Changed
+- Upgraded `JetBlackHero3D` from a rigid torus-knot to a real-time **GLSL liquid ferrofluid / molten mercury orb** (`jetBlackShaders.ts`) with domain-warped 3D simplex noise, analytic finite-difference normals, procedural studio softbox ribbons, flowing subsurface cherry veins, magnetic pointer swell, and synchronized concentric ripple floor.
+- Added smooth color/material lerping across 3 liquid finishes (`Liquid Obsidian`, `Smoke Mercury`, `Cherry Ferrofluid`) and an interactive `Surge` energy toggle in the `/login` dock.
+
 ## [3.0.0] - 2026-12-30
 ### Added
 - Replaced heavy vehicle 3D models/photos with an instant-load **Jet Black + Smoke Grey + Cherry Red** procedural 3D sculptural hero (`JetBlackHero3D.tsx` + `jetBlackShaders.ts`): twisted anodized torus-knot, beveled orbital tourbillon gyro rings, breathing GLSL Fresnel cherry core, hairline drafting floor with cherry bounce light, and drifting smoke/cherry motes.
