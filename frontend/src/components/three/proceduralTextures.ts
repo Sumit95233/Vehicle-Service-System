@@ -103,7 +103,7 @@ export function createCarbonFiberMaps(maxAniso: number): CarbonFiberMaps {
   bCanvas.height = size;
   const bCtx = bCanvas.getContext("2d")!;
 
-  cCtx.fillStyle = "#12151a";
+  cCtx.fillStyle = "#08090c";
   cCtx.fillRect(0, 0, size, size);
   bCtx.fillStyle = "#505050";
   bCtx.fillRect(0, 0, size, size);
@@ -117,9 +117,9 @@ export function createCarbonFiberMaps(maxAniso: number): CarbonFiberMaps {
       const cGrad = diag
         ? cCtx.createLinearGradient(x, y, x + cell, y)
         : cCtx.createLinearGradient(x, y, x, y + cell);
-      cGrad.addColorStop(0.0, "#0f1216");
-      cGrad.addColorStop(0.5, diag ? "#2a303a" : "#222730");
-      cGrad.addColorStop(1.0, "#0f1216");
+      cGrad.addColorStop(0.0, "#07080a");
+      cGrad.addColorStop(0.5, diag ? "#1b1f26" : "#15181e");
+      cGrad.addColorStop(1.0, "#07080a");
       cCtx.fillStyle = cGrad;
       cCtx.fillRect(x, y, cell, cell);
 

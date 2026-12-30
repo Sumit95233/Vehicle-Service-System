@@ -27,14 +27,16 @@ function buildFallbackStudio(pmrem: THREE.PMREMGenerator): THREE.WebGLRenderTarg
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0.0, "#080c12");
-  bg.addColorStop(0.49, "#24303e");
-  bg.addColorStop(1.0, "#05070b");
+  bg.addColorStop(0.0, "#090b0f");
+  bg.addColorStop(0.47, "#1e2229");
+  bg.addColorStop(0.52, "#12151a");
+  bg.addColorStop(1.0, "#06070a");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
-  paintSoftRect(ctx, W * 0.5, H * 0.14, W * 0.34, H * 0.055, "rgba(255,255,255,0.96)", 12);
-  paintSoftRect(ctx, W * 0.22, H * 0.30, W * 0.16, H * 0.022, "rgba(226,242,255,0.92)", 6);
-  paintSoftRect(ctx, W * 0.78, H * 0.30, W * 0.16, H * 0.022, "rgba(255,245,232,0.88)", 6);
+  // Overhead photographic tunnel softbox + neutral-balanced side strips
+  paintSoftRect(ctx, W * 0.5, H * 0.14, W * 0.36, H * 0.048, "rgba(248,246,242,0.92)", 10);
+  paintSoftRect(ctx, W * 0.20, H * 0.31, W * 0.18, H * 0.018, "rgba(232,236,242,0.82)", 6);
+  paintSoftRect(ctx, W * 0.80, H * 0.31, W * 0.18, H * 0.018, "rgba(242,238,232,0.80)", 6);
 
   const eqTex = new THREE.CanvasTexture(canvas);
   eqTex.mapping = THREE.EquirectangularReflectionMapping;
@@ -48,7 +50,7 @@ function buildFallbackStudio(pmrem: THREE.PMREMGenerator): THREE.WebGLRenderTarg
 /**
  * Loads the real CC0 Poly Haven 32-bit studio HDRI (/env/studio.hdr — studio_small_09)
  * using Three.js HDRLoader for authentic high-dynamic-range reflections on paint, glass,
- * drilled brake rotors, and carbon fiber. Instant procedural fallback prevents black frames.
+ * drilled brake rotors, and carbon fiber. Neutral automotive softbox fallback renders instantly.
  */
 export function createStudioEnvironment(
   renderer: THREE.WebGLRenderer,

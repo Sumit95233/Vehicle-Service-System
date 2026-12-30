@@ -7,20 +7,30 @@ export interface ShowroomEnvironmentRefs {
 
 function createCycloramaDomeTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
+  canvas.width = 1024;
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
 
-  // Smooth 360° dark graphite automotive studio cyclorama — zero blocking walls or ceiling bars!
+  // Photographic neutral charcoal automotive cyclorama with gentle horizon lift
+  // so dark tires, rear wing, and shadowline trim separate cleanly from every 360° angle.
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0.0, "#04060a");
-  grad.addColorStop(0.32, "#080c13");
-  grad.addColorStop(0.46, "#141f2d");
-  grad.addColorStop(0.51, "#182536");
-  grad.addColorStop(0.56, "#090d14");
-  grad.addColorStop(1.0, "#04060a");
+  grad.addColorStop(0.0, "#07080b");
+  grad.addColorStop(0.32, "#0c0f14");
+  grad.addColorStop(0.45, "#1b2029");
+  grad.addColorStop(0.51, "#161b23");
+  grad.addColorStop(0.56, "#0b0d12");
+  grad.addColorStop(0.64, "#080a0e");
+  grad.addColorStop(1.0, "#07080b");
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Subtle horizontal studio soft-bounce glow behind the horizon line (very restrained, neutral)
+  const rad = ctx.createRadialGradient(512, 248, 24, 512, 248, 420);
+  rad.addColorStop(0.0, "rgba(218, 224, 234, 0.055)");
+  rad.addColorStop(0.5, "rgba(180, 190, 206, 0.025)");
+  rad.addColorStop(1.0, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, 1024, 512);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -30,16 +40,17 @@ function createCycloramaDomeTexture(): THREE.CanvasTexture {
 
 /**
  * Unobstructed 360° minimalist automotive photography cyclorama dome.
- * Zero ceiling rectangles, zero wall edges — safe from EVERY orbit camera angle including overhead!
+ * Neutral studio graphite gradient — zero blue tint, zero blocking wall edges.
  */
 export function buildGalleryStudio(_includeOverheadRig: boolean): ShowroomEnvironmentRefs {
   const group = new THREE.Group();
   const domeTex = createCycloramaDomeTexture();
-  const domeGeo = new THREE.SphereGeometry(28, 40, 24);
+  const domeGeo = new THREE.SphereGeometry(28, 48, 28);
   const domeMat = new THREE.MeshBasicMaterial({
     map: domeTex,
     side: THREE.BackSide,
     depthWrite: false,
+    fog: false,
   });
   const dome = new THREE.Mesh(domeGeo, domeMat);
   group.add(dome);
