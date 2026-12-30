@@ -104,5 +104,5 @@ npm run typecheck && npm run build
 [MIT](LICENSE)
 
 ## Visual & Asset Credits
-- **3D Fluid Hero** (`frontend/src/components/three/JetBlackHero3D.tsx` + `jetBlackShaders.ts`): Real-time GLSL simplex-noise ferrofluid / liquid-mercury orb with analytic finite-difference normals, mouse magnetic pull, smooth finish lerping (`Liquid Obsidian`, `Smoke Mercury`, `Cherry Ferrofluid`), `Surge` wave mode, and synchronized ripple floor in **Jet Black + Smoke Grey + Cherry Red**.
+- **3D Carbon-Ceramic Brake Assembly** (`frontend/src/components/three/buildBrakeAssembly.ts` + `brakeTextures.ts` + `JetBlackHero3D.tsx` + `jetBlackShaders.ts`): Procedural CAD-style two-piece cross-drilled & J-slotted vented brake rotor (36 internal cooling vanes, 60 chamfered bores, CNC-fluted center hat, floating titanium H-bobbins, center-lock hub, rear wheel-bearing flange) with a sculpted 6-piston monobloc caliper (`AUTOPULSE` wordmark, open bridge windows, retaining pins, braided line + junction block), calibrated dyno torque-ring floor, 3 specs (`Cherry Ceramic`, `Smoke Track`, `Obsidian Spec`), `Spin`, and `RPM Heat` thermal glow mode in **Jet Black + Smoke Grey + Cherry Red**.
 - **Studio HDRI** (`frontend/public/env/studio.hdr`): `studio_small_09` by **Poly Haven** (CC0).

@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.2.0] - 2026-12-30
+### Added
+- Procedural CAD-grade **3D Carbon-Ceramic Brake Rotor & 6-Piston Monobloc Caliper** (`buildBrakeAssembly.ts` + `brakeTextures.ts`): two-piece vented disc with explicit front/rear cooling gap geometry, 36 internal directional cooling vanes, 60 chamfered cross-drilled bores aligned midway between 10 curved J-slots on both faces, lathe-turned anisotropic brushed + roughness canvas maps, CNC-fluted center hat, 10 floating titanium H-bobbins, 5 pin-drive dowels, etched center-lock nut, and a machined rear wheel-bearing hub flange with braided brake hose + junction block.
+- Sculpted 6-piston monobloc caliper with open top bridge windows revealing sintered brake pads & stainless retaining pins, protruding hex bridge bolts, bleed nipple, recessed piston rings, and curved `AUTOPULSE · 6-PISTON` wordmark decal.
+- 3 interactive brake specs (`Cherry Ceramic`, `Smoke Track`, `Obsidian Spec`), `Spin` rotation toggle, and `RPM Heat` high-speed thermal glow mode synchronized with the matte Jet-Black radial dyno torque-ring floor (`jetBlackShaders.ts`).
+
+### Changed
+- Replaced the abstract orbital/ferrofluid hero in `JetBlackHero3D.tsx`, `LoginPage.tsx`, and `DashboardPage.tsx` with the automotive 3D brake assembly, broad sweeping smoke-grey lighting rig, low cherry studio bounce (zero hub hotspot), and balanced framing between the headline and Sign In card.
+- Updated `/login` header badge to `V3.2 · MULTI-DB` and refreshed `README.md` visual credits.
+
 ## [3.1.0] - 2026-12-30
 ### Changed
 - Upgraded `JetBlackHero3D` from a rigid torus-knot to a real-time **GLSL liquid ferrofluid / molten mercury orb** (`jetBlackShaders.ts`) with domain-warped 3D simplex noise, analytic finite-difference normals, procedural studio softbox ribbons, flowing subsurface cherry veins, magnetic pointer swell, and synchronized concentric ripple floor.
