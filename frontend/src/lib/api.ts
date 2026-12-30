@@ -1,5 +1,6 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || "/api/v1";
 const TOKEN_KEY = "autopulse_token";
+const DEFAULT_TIMEOUT_MS = 15000;
 
 export class ApiError extends Error {
   status: number;
@@ -30,6 +31,21 @@ export function setStoredToken(token: string | null): void {
   }
 }
 
+async function fetchWithTimeout(url: string, options: RequestInit, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: options.signal ?? controller.signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ApiError("Request timed out. Please check if the server is running.", 408, "REQUEST_TIMEOUT");
+    }
+    throw new ApiError("Unable to reach the AutoPulse API. Verify your connection.", 0, "NETWORK_ERROR");
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getStoredToken();
   const headers: Record<string, string> = {
@@ -40,7 +56,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const res = await fetchWithTimeout(`${API_BASE}${path}`, { ...options, headers });
   if (res.status === 204) {
     return undefined as T;
   }
@@ -72,9 +88,11 @@ export const api = {
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
   downloadCsv: async (path: string, filename: string) => {
     const token = getStoredToken();
-    const res = await fetch(`${API_BASE}${path}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+    const res = await fetchWithTimeout(
+      `${API_BASE}${path}`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+      30000
+    );
     if (!res.ok) throw new ApiError(`Export failed (${res.status})`, res.status);
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
