@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
@@ -18,6 +18,31 @@ const InvoicesPage = lazy(() => import("./pages/InvoicesPage").then((m) => ({ de
 const PrintableInvoicePage = lazy(() => import("./pages/PrintableInvoicePage").then((m) => ({ default: m.PrintableInvoicePage })));
 const MaintenanceFuelPage = lazy(() => import("./pages/MaintenanceFuelPage").then((m) => ({ default: m.MaintenanceFuelPage })));
 const AnalyticsAuditPage = lazy(() => import("./pages/AnalyticsAuditPage").then((m) => ({ default: m.AnalyticsAuditPage })));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
+
+const PAGE_TITLES: [RegExp, string][] = [
+  [/^\/login$/, "Sign In · AutoPulse"],
+  [/^\/$/, "Dashboard · AutoPulse"],
+  [/^\/work-orders/, "Work Orders · AutoPulse"],
+  [/^\/vehicles\/.+/, "Vehicle Detail · AutoPulse"],
+  [/^\/vehicles/, "Vehicles · AutoPulse"],
+  [/^\/customers/, "Customers · AutoPulse"],
+  [/^\/services/, "Services & Bays · AutoPulse"],
+  [/^\/inventory/, "Parts Inventory · AutoPulse"],
+  [/^\/invoices\/.+/, "Tax Invoice · AutoPulse"],
+  [/^\/invoices/, "Invoices · AutoPulse"],
+  [/^\/maintenance/, "Maintenance & Fuel · AutoPulse"],
+  [/^\/analytics/, "Analytics & DBs · AutoPulse"],
+];
+
+function DocumentTitleSync() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const match = PAGE_TITLES.find(([pattern]) => pattern.test(pathname));
+    document.title = match ? match[1] : "Page Not Found · AutoPulse";
+  }, [pathname]);
+  return null;
+}
 
 function ProtectedLayout({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -44,6 +69,7 @@ export function App() {
         <ToastProvider>
           <AuthProvider>
             <BrowserRouter>
+              <DocumentTitleSync />
               <Routes>
                 <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
                 <Route path="/" element={<ProtectedLayout><DashboardPage /></ProtectedLayout>} />
@@ -57,7 +83,7 @@ export function App() {
                 <Route path="/invoices/:id" element={<ProtectedLayout><PrintableInvoicePage /></ProtectedLayout>} />
                 <Route path="/maintenance" element={<ProtectedLayout><MaintenanceFuelPage /></ProtectedLayout>} />
                 <Route path="/analytics" element={<ProtectedLayout><AnalyticsAuditPage /></ProtectedLayout>} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<ProtectedLayout><NotFoundPage /></ProtectedLayout>} />
               </Routes>
             </BrowserRouter>
           </AuthProvider>
