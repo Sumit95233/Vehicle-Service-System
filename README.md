@@ -99,13 +99,10 @@ npm run typecheck && npm run build
 - [Database Schema (ER Diagram)](docs/database-schema.md)
 - [REST API Reference](docs/api.md)
 - [Deployment Guide](docs/deployment.md)
-- [Veo 360° Showroom Video Guide](docs/veo-360-prompts.md)
 
 ## License
 [MIT](LICENSE)
 
-## Photography, Video & 3D Asset Credits
-- **Showroom Photography** (`frontend/public/images/cars/`): Porsche 911 GT2 RS, BMW M4 Competition (G82), and Mercedes-Benz silhouette via **Unsplash** (free Unsplash license).
-- **Underground Garage Film** (`frontend/public/videos/garage-reveal.mp4`): Real underground garage footage via **Mixkit** (free Mixkit Stock Video license).
-- **3D Models**: "Ferrari 458 Italia" (`frontend/public/models/ferrari.glb`, Draco compressed via Three.js) by **vicent091036** on Sketchfab ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · "BMW G82 M4 with Adro Kit 2022" (`frontend/public/models/bmw_m4.glb`) by **heynic / vecarz™** on Sketchfab ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
-- **Studio HDRI**: `studio_small_09` by Poly Haven (CC0).
+## Visual & Asset Credits
+- **3D Studio Hero** (`frontend/src/components/three/JetBlackHero3D.tsx`): Procedural Three.js sculptural centerpiece with custom GLSL Fresnel Cherry Core and architectural drafting floor shaders in **Jet Black + Smoke Grey + Cherry Red**.
+- **Studio HDRI** (`frontend/public/env/studio.hdr`): `studio_small_09` by **Poly Haven** (CC0).

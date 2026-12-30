@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.0.0] - 2026-12-30
+### Added
+- Replaced heavy vehicle 3D models/photos with an instant-load **Jet Black + Smoke Grey + Cherry Red** procedural 3D sculptural hero (`JetBlackHero3D.tsx` + `jetBlackShaders.ts`): twisted anodized torus-knot, beveled orbital tourbillon gyro rings, breathing GLSL Fresnel cherry core, hairline drafting floor with cherry bounce light, and drifting smoke/cherry motes.
+- Added 3 interactive material finishes (`Jet Obsidian`, `Smoke Titanium`, `Cherry Velvet`), zoom/reset/rotate controls, and smooth pointer tilt tracking.
+- Added `.btn-cherry` metallic sheen button system and unified Jet Black + Smoke Grey + Cherry Red theme tokens across `/login`, `AppShell`, `FluidBackdrop`, `DashboardPage`, `VehicleDetailPage`, and `AnalyticsAuditPage` charts.
+
+### Removed
+- Removed ~18 MB of unused car GLB/Draco/photo/video assets (`ferrari.glb`, `bmw_m4.glb`, `draco/`, `images/cars/`, `videos/garage-reveal.mp4`) and legacy car showcase components (`CarShowcase3D`, `RealCarShowcase`, `veo-360-prompts.md`) for blazing-fast builds and deploys.
+
 ## [2.2.0] - 2026-12-30
 ### Added
 - True 60fps 360° interactive **Ferrari 458 Italia** 3D showroom (Draco-compressed 1.64 MB GLB from Three.js examples, CC BY 4.0 by vicent091036) with local Draco WASM decoder, 6 calibrated factory paints, satin forged gunmetal wheels, dark tailored cockpit, and grounded contact + ray-traced AO shadows.
