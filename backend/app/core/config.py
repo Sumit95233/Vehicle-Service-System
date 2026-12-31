@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "AutoPulse Vehicle Service System"
-    app_version: str = "3.4.0"
+    app_version: str = "3.5.0"
     environment: str = "development"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"

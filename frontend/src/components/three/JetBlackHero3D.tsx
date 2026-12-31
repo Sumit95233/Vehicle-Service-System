@@ -2,7 +2,12 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createStudioEnvironment } from "./createStudioEnvironment";
-import { STUDIO_FLOOR_FRAGMENT, STUDIO_FLOOR_VERTEX } from "./jetBlackShaders";
+import {
+  SPARK_PARTICLE_FRAGMENT,
+  SPARK_PARTICLE_VERTEX,
+  STUDIO_FLOOR_FRAGMENT,
+  STUDIO_FLOOR_VERTEX,
+} from "./jetBlackShaders";
 import {
   BRAKE_SPECS,
   buildBrakeAssembly,
@@ -23,6 +28,12 @@ export const BRAKE_CAMERA_PRESETS: { id: BrakeCameraPresetId; label: string }[] 
   { id: "vanes", label: "Vanes" },
 ];
 
+export interface BrakeTelemetry {
+  rpm: number;
+  tempC: number;
+  torqueNm: number;
+}
+
 export interface JetBlackHeroHandle {
   resetView: () => void;
   zoomIn: () => void;
@@ -38,6 +49,7 @@ interface JetBlackHero3DProps {
   compact?: boolean;
   heroLayout?: boolean;
   defaultFinishId?: SculptureFinishId | "obsidian" | "titanium" | "velvet";
+  onTelemetry?: (t: BrakeTelemetry) => void;
 }
 
 function mapLegacyFinish(id?: string): BrakeSpecId {
@@ -47,7 +59,7 @@ function mapLegacyFinish(id?: string): BrakeSpecId {
 }
 
 export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps>(
-  function JetBlackHero3D({ className, compact = false, heroLayout = false, defaultFinishId }, ref) {
+  function JetBlackHero3D({ className, compact = false, heroLayout = false, defaultFinishId, onTelemetry }, ref) {
     const containerRef = useRef<HTMLDivElement>(null);
     const [specId, setSpecId] = useState<BrakeSpecId>(() => mapLegacyFinish(defaultFinishId));
     const prefersReducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -58,6 +70,8 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
 
     const stateRef = useRef({ specId, spinning, surge });
     stateRef.current = { specId, spinning, surge };
+    const telemetryCbRef = useRef(onTelemetry);
+    telemetryCbRef.current = onTelemetry;
     const applySpecRef = useRef<((spec: BrakeSpec) => void) | null>(null);
     const cameraActionsRef = useRef<{
       resetView: () => void;
@@ -105,11 +119,10 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       const width = container.clientWidth || 640;
       const height = container.clientHeight || 420;
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
-      const dprCap = width < 768 ? 1.5 : 2.0;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 768 ? 1.5 : 2.0));
       renderer.setSize(width, height);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = 1.15;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       container.appendChild(renderer.domElement);
 
@@ -129,13 +142,13 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         scene.environment = hdrTex;
       });
       scene.environment = studioEnv.texture;
-      scene.environmentIntensity = 0.72;
+      scene.environmentIntensity = 0.78;
 
       const computeFraming = (w: number, h: number) => {
         const aspect = w / Math.max(h, 1);
         if (heroLayout) {
           if (w < 1024) {
-            return { pos: new THREE.Vector3(1.4, 0.85, aspect < 0.8 ? 9.0 : 7.8), target: new THREE.Vector3(0, 0.0, 0), shift: 0, scale: 0.78 };
+            return { pos: new THREE.Vector3(1.4, 0.85, aspect < 0.8 ? 9.0 : 7.8), target: new THREE.Vector3(0, 0.0, 0), shift: 0, scale: 0.76 };
           }
           return { pos: new THREE.Vector3(2.35, 0.68, w < 1480 ? 8.2 : 7.5), target: new THREE.Vector3(w < 1480 ? 0.55 : 0.22, -0.06, 0), shift: w < 1480 ? -0.72 : -0.12, scale: w < 1480 ? 0.76 : 0.80 };
         }
@@ -159,7 +172,6 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       controls.target.copy(defaultTarget);
       controls.update();
 
-      // Smooth damped camera preset transitions
       let transitionGoal: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
       const flyTo = (pos: THREE.Vector3, target: THREE.Vector3) => {
         if (reducedMotion) {
@@ -179,17 +191,17 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
           case "caliper":
             return {
               pos: new THREE.Vector3(2.4 * distScale, 0.85, 3.6 * distScale),
-              target: new THREE.Vector3(0.85 * s, 0.28 * s, 0.08),
+              target: new THREE.Vector3(0.85 * s + initFrame.shift, 0.28 * s, 0.08),
             };
           case "hub":
             return {
-              pos: new THREE.Vector3(-0.35, 0.35, 3.45 * distScale),
+              pos: new THREE.Vector3(-0.35 + initFrame.shift * 0.5, 0.35, 3.45 * distScale),
               target: new THREE.Vector3(initFrame.shift, 0.04, 0.0),
             };
           case "vanes":
             return {
               pos: new THREE.Vector3(-3.3 * distScale, 0.65, -3.5 * distScale),
-              target: new THREE.Vector3(0.0, 0.0, -0.05),
+              target: new THREE.Vector3(initFrame.shift, 0.0, -0.05),
             };
           case "overview":
           default:
@@ -224,26 +236,26 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         },
       };
 
-      // Studio light rig
-      scene.add(new THREE.HemisphereLight(0xdbe0ea, 0x09090d, 0.42));
-      const keyLight = new THREE.DirectionalLight(0xfcfaf7, 2.15);
+      // Studio light rig with animated breathing rim
+      scene.add(new THREE.HemisphereLight(0xdbe0ea, 0x09090d, 0.44));
+      const keyLight = new THREE.DirectionalLight(0xfcfaf7, 2.25);
       keyLight.position.set(4.6, 5.8, 6.2);
       scene.add(keyLight);
 
-      const frontFill = new THREE.DirectionalLight(0xcfd6e3, 1.55);
+      const frontFill = new THREE.DirectionalLight(0xcfd6e3, 1.58);
       frontFill.position.set(-4.2, 2.2, 6.5);
       scene.add(frontFill);
 
-      const smokeRim = new THREE.DirectionalLight(0xb8c0ce, 1.45);
+      const smokeRim = new THREE.DirectionalLight(0xb8c0ce, 1.5);
       smokeRim.position.set(-5.4, 3.2, -4.2);
       scene.add(smokeRim);
 
-      const backLight = new THREE.DirectionalLight(0xe5e7eb, 1.25);
+      const backLight = new THREE.DirectionalLight(0xe5e7eb, 1.3);
       backLight.position.set(2.4, 3.8, -6.4);
       scene.add(backLight);
 
-      const cherryKick = new THREE.PointLight(0xd92646, 6.2, 14, 1.9);
-      cherryKick.position.set(-0.3, -2.35, 1.4);
+      const cherryKick = new THREE.PointLight(0xd92646, 6.8, 15, 1.85);
+      cherryKick.position.set(-0.3, -2.3, 1.45);
       scene.add(cherryKick);
 
       const stageGroup = new THREE.Group();
@@ -256,6 +268,91 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       brake.root.rotation.set(-0.06, -0.26, 0.0);
       stageGroup.add(brake.root);
 
+      // Orbiting CNC Dyno Gyroscope Ring + Cherry Active Sector Arc
+      const gyroGroup = new THREE.Group();
+      const outerHairlineGeo = new THREE.TorusGeometry(2.14, 0.006, 8, 128);
+      const outerHairlineMat = new THREE.MeshBasicMaterial({ color: 0x6b7280, transparent: true, opacity: 0.38 });
+      const outerHairline = new THREE.Mesh(outerHairlineGeo, outerHairlineMat);
+
+      const arcGeo = new THREE.TorusGeometry(2.14, 0.015, 10, 64, Math.PI * 0.42);
+      const arcMat = new THREE.MeshBasicMaterial({ color: initSpec.accentHex, transparent: true, opacity: 0.85 });
+      const arcA = new THREE.Mesh(arcGeo, arcMat);
+      const arcB = new THREE.Mesh(arcGeo, arcMat);
+      arcB.rotation.z = Math.PI;
+
+      const tickGeo = new THREE.BoxGeometry(0.08, 0.012, 0.012);
+      const tickMat = new THREE.MeshBasicMaterial({ color: 0x9ca3af, transparent: true, opacity: 0.5 });
+      const tickCount = 24;
+      const ticks = new THREE.InstancedMesh(tickGeo, tickMat, tickCount);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < tickCount; i++) {
+        const a = (i / tickCount) * Math.PI * 2;
+        dummy.position.set(Math.cos(a) * 2.04, Math.sin(a) * 2.04, 0);
+        dummy.rotation.set(0, 0, a);
+        dummy.scale.set(i % 6 === 0 ? 1.55 : 0.75, 1, 1);
+        dummy.updateMatrix();
+        ticks.setMatrixAt(i, dummy.matrix);
+      }
+      ticks.instanceMatrix.needsUpdate = true;
+
+      gyroGroup.add(outerHairline, arcA, arcB, ticks);
+      brake.root.add(gyroGroup);
+
+      // Volumetric Brake Sparks / Studio Atmospheric Motes
+      const particleCount = compact ? 70 : 120;
+      const positions = new Float32Array(particleCount * 3);
+      const velocities = new Float32Array(particleCount * 3);
+      const sizes = new Float32Array(particleCount);
+      const seeds = new Float32Array(particleCount);
+
+      const resetParticle = (i: number, sparkMode: boolean) => {
+        if (sparkMode) {
+          // Tangential exit right off the 6-piston caliper / rotor edge
+          const angle = -0.5 + (Math.random() - 0.5) * 1.1;
+          const r = 1.48 + Math.random() * 0.28;
+          positions[i * 3] = Math.cos(angle) * r;
+          positions[i * 3 + 1] = Math.sin(angle) * r;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 0.28;
+          const spd = 1.4 + Math.random() * 2.8;
+          velocities[i * 3] = Math.sin(angle) * spd * (0.7 + Math.random() * 0.5);
+          velocities[i * 3 + 1] = -Math.cos(angle) * spd - Math.random() * 0.7;
+          velocities[i * 3 + 2] = (Math.random() - 0.5) * 1.1;
+        } else {
+          const theta = Math.random() * Math.PI * 2;
+          const radius = 1.8 + Math.random() * 3.1;
+          positions[i * 3] = Math.cos(theta) * radius;
+          positions[i * 3 + 1] = (Math.random() - 0.45) * 3.4;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 2.6;
+          velocities[i * 3] = (Math.random() - 0.5) * 0.14;
+          velocities[i * 3 + 1] = 0.08 + Math.random() * 0.16;
+          velocities[i * 3 + 2] = (Math.random() - 0.5) * 0.10;
+        }
+        sizes[i] = 0.16 + Math.random() * 0.34;
+        seeds[i] = Math.random();
+      };
+      for (let i = 0; i < particleCount; i++) resetParticle(i, false);
+
+      const sparkGeo = new THREE.BufferGeometry();
+      sparkGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      sparkGeo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+      sparkGeo.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1));
+      const sparkUniforms = {
+        uTime: { value: 0 },
+        uEnergy: { value: 0 },
+        uAccent: { value: new THREE.Color(initSpec.accentHex) },
+      };
+      const sparkMat = new THREE.ShaderMaterial({
+        vertexShader: SPARK_PARTICLE_VERTEX,
+        fragmentShader: SPARK_PARTICLE_FRAGMENT,
+        uniforms: sparkUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const sparks = new THREE.Points(sparkGeo, sparkMat);
+      brake.root.add(sparks);
+
+      // Matte Jet-Black dyno floor
       const floorUniforms = {
         uTime: { value: 0 },
         uEnergy: { value: 0 },
@@ -280,6 +377,8 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         floorUniforms.uBounceColor.value.set(spec.accentHex);
         floorUniforms.uBounceStrength.value = spec.bounceStrength;
         cherryKick.color.set(spec.accentHex);
+        arcMat.color.set(spec.accentHex);
+        sparkUniforms.uAccent.value.set(spec.accentHex);
       };
 
       const pointer = { tx: 0, ty: 0, x: 0, y: 0 };
@@ -311,6 +410,8 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       let last = performance.now();
       let elapsed = 0;
       let energySmooth = 0;
+      let speedSmooth = stateRef.current.spinning ? 0.58 : 0;
+      let lastTelemetryAt = 0;
       let isVisible = true;
       let isTabActive = !document.hidden;
       let disposed = false;
@@ -358,12 +459,37 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         elapsed += dt;
 
         const targetEnergy = stateRef.current.surge ? 1.0 : 0.0;
-        energySmooth = THREE.MathUtils.lerp(energySmooth, targetEnergy, 0.05);
+        energySmooth = THREE.MathUtils.lerp(energySmooth, targetEnergy, 0.055);
 
-        if (stateRef.current.spinning) {
-          const speed = 0.58 + energySmooth * 4.2;
-          brake.rotorSpin.rotation.z -= dt * speed;
+        const targetSpeed = stateRef.current.spinning ? 0.58 + energySmooth * 4.5 : 0.0;
+        speedSmooth = THREE.MathUtils.lerp(speedSmooth, targetSpeed, 0.08);
+        brake.rotorSpin.rotation.z -= dt * speedSmooth;
+
+        // Gyro ring counter-rotation & energy highlight
+        gyroGroup.rotation.z += dt * (0.09 + energySmooth * 0.55);
+        arcMat.opacity = 0.45 + energySmooth * 0.52;
+        outerHairlineMat.opacity = 0.25 + energySmooth * 0.28;
+
+        // Update particles
+        if (!reducedMotion) {
+          const posAttr = sparkGeo.attributes.position as THREE.BufferAttribute;
+          const arr = posAttr.array as Float32Array;
+          const sparkMode = energySmooth > 0.35;
+          for (let i = 0; i < particleCount; i++) {
+            const k = i * 3;
+            arr[k] += velocities[k] * dt * (sparkMode ? 1.6 : 1.0);
+            arr[k + 1] += velocities[k + 1] * dt * (sparkMode ? 1.6 : 1.0);
+            arr[k + 2] += velocities[k + 2] * dt;
+            if (sparkMode) velocities[k + 1] -= 2.4 * dt;
+
+            const out = Math.hypot(arr[k], arr[k + 1]) > 5.0 || arr[k + 1] < -2.6 || arr[k + 1] > 2.8;
+            if (out) resetParticle(i, sparkMode);
+          }
+          posAttr.needsUpdate = true;
         }
+
+        // Dynamic breathing key rim light
+        smokeRim.intensity = 1.45 + Math.sin(elapsed * 0.9) * 0.22 + energySmooth * 0.8;
 
         if (transitionGoal && !isDragging) {
           const alpha = 1 - Math.exp(-5.4 * dt);
@@ -379,8 +505,8 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
           }
         }
 
-        brake.thermalMat.opacity = energySmooth * (0.62 + 0.10 * Math.sin(elapsed * 5.0));
-        cherryKick.intensity = 6.2 + energySmooth * 12.0;
+        brake.thermalMat.opacity = energySmooth * (0.68 + 0.12 * Math.sin(elapsed * 6.0));
+        cherryKick.intensity = 6.8 + energySmooth * 14.5;
 
         pointer.x = THREE.MathUtils.lerp(pointer.x, pointer.tx, 0.05);
         pointer.y = THREE.MathUtils.lerp(pointer.y, pointer.ty, 0.05);
@@ -392,6 +518,17 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
 
         floorUniforms.uTime.value = elapsed;
         floorUniforms.uEnergy.value = energySmooth;
+        sparkUniforms.uTime.value = elapsed;
+        sparkUniforms.uEnergy.value = energySmooth;
+
+        // Throttled live telemetry callback (10Hz max — zero React re-render spam!)
+        if (telemetryCbRef.current && now - lastTelemetryAt > 110) {
+          lastTelemetryAt = now;
+          const rpm = Math.round(speedSmooth * 365);
+          const tempC = Math.round(52 + energySmooth * 688 + (speedSmooth > 0.1 ? 14 : 0) + Math.sin(elapsed * 2.1) * (energySmooth > 0.2 ? 9 : 1));
+          const torqueNm = Math.round(energySmooth * 1420 + speedSmooth * 38);
+          telemetryCbRef.current({ rpm, tempC, torqueNm });
+        }
 
         controls.update();
         renderer.render(scene, camera);
@@ -417,6 +554,10 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         controls.dispose();
         studioEnv.dispose();
         brake.dispose();
+        outerHairlineGeo.dispose(); outerHairlineMat.dispose();
+        arcGeo.dispose(); arcMat.dispose();
+        tickGeo.dispose(); tickMat.dispose();
+        sparkGeo.dispose(); sparkMat.dispose();
         floorGeo.dispose(); floorMat.dispose();
         renderer.dispose();
         if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);

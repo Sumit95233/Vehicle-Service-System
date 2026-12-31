@@ -7,7 +7,7 @@ import type { ServiceBay, WorkOrder } from "../../types";
 
 const BAY_BAR: Record<string, string> = {
   available: "border-l-emerald-500",
-  occupied: "border-l-orange-500",
+  occupied: "border-l-[#d92646]",
   maintenance: "border-l-amber-500",
 };
 
@@ -25,7 +25,7 @@ export function BayStatusWidget({ bays }: { bays: ServiceBay[] }) {
         {bays.map((bay) => (
           <div key={bay.id} className={`rounded-xl border border-[var(--border-color)] border-l-[3px] ${BAY_BAR[bay.status] || "border-l-slate-500"} bg-[var(--bg-elevated)]/90 p-3.5 hover:border-[var(--border-strong)] transition-all`}>
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-bold tracking-wider text-[var(--text-primary)] whitespace-nowrap">{bay.code}</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold tracking-wider text-[var(--text-primary)] whitespace-nowrap">{bay.status === "occupied" && <span className="h-1.5 w-1.5 rounded-full bg-[#d92646] shadow-[0_0_8px_#d92646]" />}{bay.code}</span>
               <StatusPill status={bay.status} />
             </div>
             <p className="mt-2 text-sm font-semibold text-[var(--text-primary)] truncate">{bay.name}</p>

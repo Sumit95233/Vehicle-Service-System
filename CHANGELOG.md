@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.5.0] - 2026-12-31
+### Added
+- **Hypercar Dyno Studio 3D Stage (`JetBlackHero3D.tsx` + `jetBlackShaders.ts`)**: orbiting CNC gyroscope ring with Cherry Red active sector arcs, volumetric brake-dust spark particles erupting off the caliper exit arc during `RPM Heat`, sweeping radial dyno radar floor shader with 72-step degree calibration ticks, dual-zone thermal bloom, and breathing rim lighting.
+- **Live Simulated Dyno Telemetry HUD (`DYNO SIM`)**: throttled 10Hz readout synced directly to rotor angular velocity and thermal state (`RPM`, `°C`, `N·m` Load) on both `/login` and Dashboard hero, plus keyboard shortcuts (`1`–`4` camera presets, `Space` spin toggle, `H` RPM Heat toggle).
+- Animated **Cherry laser scanline** (`.cherry-scanline`), precision corner crosshair brackets (`.hud-bracket`), and proportional **DB latency health bars** on the Multi-Database Cluster ribbon.
+
+### Changed
+- Unified `DatabaseClusterDetail` card icons and `WorkshopWidgets` occupied-bay accent bars from rainbow/orange hues to the Jet Black + Smoke Grey + Cherry Red system.
+- Updated `/login` header badge to `V3.5 · DYNO STUDIO` and bumped backend version to `3.5.0`.
+
 ## [3.4.0] - 2026-12-31
 ### Added
 - **Smooth 3D Camera Focus Presets** (`Overview`, `Caliper`, `Hub`, `Vanes`) in `JetBlackHero3D.tsx`, `LoginPage.tsx`, and `DashboardPage.tsx` with exponential damping, instant reduced-motion jump, and Framer Motion `layoutId` active pills.

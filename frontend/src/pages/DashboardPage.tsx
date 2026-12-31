@@ -7,7 +7,7 @@ import {
 } from "recharts";
 import {
   IndianRupee, ClipboardList, Car, AlertTriangle, Warehouse, BellRing,
-  Plus, ArrowUpRight, RefreshCw, RotateCcw, RotateCw, Waves, Fuel,
+  Plus, ArrowUpRight, RefreshCw, RotateCcw, RotateCw, Flame, Fuel,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { cn, formatINR, humanizeStatus } from "../lib/format";
@@ -21,6 +21,7 @@ import {
   BRAKE_CAMERA_PRESETS,
   SCULPTURE_FINISHES,
   type BrakeCameraPresetId,
+  type BrakeTelemetry,
   type JetBlackHeroHandle,
   type SculptureFinishId,
 } from "../components/three/JetBlackHero3D";
@@ -54,6 +55,7 @@ export function DashboardPage() {
   const [cameraPreset, setCameraPreset] = useState<BrakeCameraPresetId>("overview");
   const [spinOn, setSpinOn] = useState(true);
   const [heatOn, setHeatOn] = useState(false);
+  const [telemetry, setTelemetry] = useState<BrakeTelemetry>({ rpm: 212, tempC: 66, torqueNm: 22 });
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -123,7 +125,7 @@ export function DashboardPage() {
         transition={{ duration: 0.5, ease: STUDIO_EASE }}
         className="bezel-shell"
       >
-        <div className="bezel-core surface-card relative p-0 grid lg:grid-cols-12 border-0 rounded-[20px]">
+        <div className="bezel-core surface-card relative p-0 grid lg:grid-cols-12 border-0 rounded-[20px]"><div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] z-20 overflow-hidden"><div className="relative h-full w-full cherry-scanline" /></div>
           <div className="lg:col-span-5 relative z-10 p-6 sm:p-8 flex flex-col justify-between gap-6">
             <div className="pointer-events-none absolute -left-20 -top-20 h-60 w-60 rounded-full bg-[#c81e3a]/16 blur-3xl" />
             <div className="relative space-y-3.5">
@@ -174,15 +176,22 @@ export function DashboardPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-7 relative min-h-[296px] lg:min-h-[364px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#050507] overflow-hidden">
+          <div className="lg:col-span-7 hud-bracket relative min-h-[296px] lg:min-h-[364px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#050507] overflow-hidden">
             <Suspense fallback={<div className="absolute inset-0 bg-[#050507]" />}>
               <JetBlackHero3D
                 ref={heroRef}
                 compact
+                onTelemetry={setTelemetry}
                 className="absolute inset-0 w-full h-full"
                 defaultFinishId="cherry_ceramic"
               />
             </Suspense>
+
+            <div className="pointer-events-none absolute top-3.5 right-3.5 z-10 hidden sm:flex items-center gap-2.5 rounded-full border border-white/12 bg-[#0b0b0f]/80 backdrop-blur-xl px-3 py-1 font-mono text-[10px]">
+              <span className="text-[#c5cad3] tabular-nums">{telemetry.rpm} <span className="text-[#727884]">RPM</span></span>
+              <span className="h-2.5 w-px bg-white/15" />
+              <span className={cn("tabular-nums font-semibold", heatOn ? "text-[#ff6b81]" : "text-[#c5cad3]")}>{telemetry.tempC}°C</span>
+            </div>
 
             <div className="pointer-events-none absolute bottom-3 right-3 z-10 hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#0b0b0f]/78 backdrop-blur-xl px-3 py-1 font-mono text-[10px] text-[#c5cad3]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#d92646] shadow-[0_0_8px_#d92646]" />
@@ -283,7 +292,7 @@ export function DashboardPage() {
                   heatOn ? "bg-[#c81e3a]/30 text-[#ffccd5] border border-[#d92646]/45" : "text-[#9ca2ad] hover:bg-white/10"
                 )}
               >
-                <Waves className="h-2.5 w-2.5" />
+                <Flame className={cn("h-2.5 w-2.5", heatOn && "text-[#ff8fa3]")} />
                 {heatOn ? "Heat ON" : "RPM Heat"}
               </button>
             </div>

@@ -5,11 +5,11 @@ import { Button } from "../ui/FormControls";
 import type { DatabaseClusterStatus } from "../../types";
 
 const ACCENT_BY_KEY: Record<string, string> = {
-  identity: "from-sky-500/20 to-sky-500/5 border-sky-500/25 text-sky-400",
-  fleet: "from-emerald-500/20 to-emerald-500/5 border-emerald-500/25 text-emerald-400",
-  workshop: "from-orange-500/20 to-orange-500/5 border-orange-500/25 text-orange-400",
-  billing: "from-violet-500/20 to-violet-500/5 border-violet-500/25 text-violet-400",
-  telemetry: "from-amber-500/20 to-amber-500/5 border-amber-500/25 text-amber-400",
+  identity: "from-white/[0.08] to-white/[0.02] border-white/[0.12] text-[var(--text-primary)]",
+  fleet: "from-white/[0.08] to-white/[0.02] border-white/[0.12] text-[var(--text-primary)]",
+  workshop: "from-[#d92646]/20 to-[#d92646]/5 border-[#d92646]/30 text-[#e11d48] dark:text-[#fb7185]",
+  billing: "from-white/[0.08] to-white/[0.02] border-white/[0.12] text-[var(--text-primary)]",
+  telemetry: "from-[#d92646]/14 to-transparent border-[#d92646]/25 text-[#e11d48] dark:text-[#fda4af]",
 };
 
 export function DatabaseClusterRibbon({ cluster }: { cluster: DatabaseClusterStatus }) {
@@ -31,7 +31,7 @@ export function DatabaseClusterRibbon({ cluster }: { cluster: DatabaseClusterSta
         {cluster.databases.map((db) => (
           <div
             key={db.key}
-            className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)]/80 px-3 py-2.5 flex items-center justify-between gap-2 hover:border-[var(--border-strong)] transition-colors"
+            className="relative overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)]/80 px-3 py-2.5 pb-3 flex items-center justify-between gap-2 hover:border-[var(--border-strong)] transition-colors"
           >
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -45,6 +45,12 @@ export function DatabaseClusterRibbon({ cluster }: { cluster: DatabaseClusterSta
             <span className="font-mono text-[10px] font-medium text-emerald-500 dark:text-emerald-400 shrink-0 tabular-nums">
               {db.latency_ms.toFixed(1)}ms
             </span>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden rounded-b-xl bg-[var(--border-color)]">
+              <div
+                className="h-full bg-gradient-to-r from-[#d92646] to-emerald-400 transition-all duration-500"
+                style={{ width: `${Math.max(12, Math.min(100, 100 - db.latency_ms * 8))}%` }}
+              />
+            </div>
           </div>
         ))}
       </div>
