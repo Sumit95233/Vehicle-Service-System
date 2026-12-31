@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen flex relative">
+    <div className="min-h-[100dvh] flex relative">
       <a href="#main-content" className="skip-link no-print">Skip to main content</a>
       <FluidBackdrop />
       <aside className="no-print hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col border-r border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-md sticky top-0 h-screen">

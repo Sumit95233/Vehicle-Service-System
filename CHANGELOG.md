@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.4.0] - 2026-12-31
+### Added
+- **Smooth 3D Camera Focus Presets** (`Overview`, `Caliper`, `Hub`, `Vanes`) in `JetBlackHero3D.tsx`, `LoginPage.tsx`, and `DashboardPage.tsx` with exponential damping, instant reduced-motion jump, and Framer Motion `layoutId` active pills.
+- **Concentric Double-Bezel (Doppelrand)** machined hardware enclosures (`.bezel-shell` / `.bezel-core`) and **Button-in-Button** trailing circular icon CTAs (`.cta-icon-disc`) with custom `cubic-bezier(0.32, 0.72, 0, 1)` motion choreography.
+- Fixed GPU-safe cinema micro film-grain overlay (`.grain-overlay`), WebGL loading spinner fade-out, and responsive DPR cap (`<= 1.5` mobile, `<= 2.0` desktop).
+
+### Changed
+- Cleaned legacy unused cyan/emerald/copper CSS rules from `index.css` and aligned `TiltCard3D` glow + reduced-motion support with the Cherry Red design system.
+- Switched root shell heights to `min-h-[100dvh]` for iOS Safari stability and bumped `/login` badge to `V3.4 · STUDIO 3D`.
+
 ## [3.3.0] - 2026-12-31
 ### Added
 - Customer-scoped `GET /api/v1/analytics/dashboard` privacy guard so customer accounts only view their own vehicles, orders, invoices, reminders, and fuel spend.

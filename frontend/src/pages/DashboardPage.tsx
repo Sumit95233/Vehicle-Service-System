@@ -18,7 +18,9 @@ import { LoadingSpinner } from "../components/ui/Feedback";
 import { BayStatusWidget, RecentOrdersWidget } from "../components/dashboard/WorkshopWidgets";
 import { DatabaseClusterRibbon } from "../components/dashboard/DatabaseClusterPanel";
 import {
+  BRAKE_CAMERA_PRESETS,
   SCULPTURE_FINISHES,
+  type BrakeCameraPresetId,
   type JetBlackHeroHandle,
   type SculptureFinishId,
 } from "../components/three/JetBlackHero3D";
@@ -28,13 +30,14 @@ const JetBlackHero3D = lazy(() =>
   import("../components/three/JetBlackHero3D").then((m) => ({ default: m.JetBlackHero3D }))
 );
 
+const STUDIO_EASE = [0.32, 0.72, 0, 1] as const;
+
 const TOOLTIP_STYLE = {
   background: "var(--bg-surface)",
   border: "1px solid var(--border-strong)",
   borderRadius: 12,
   fontSize: 12,
   color: "var(--text-primary)",
-  backdropFilter: "blur(16px)",
 };
 
 export function DashboardPage() {
@@ -48,6 +51,7 @@ export function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [finishId, setFinishId] = useState<SculptureFinishId>("cherry_ceramic");
+  const [cameraPreset, setCameraPreset] = useState<BrakeCameraPresetId>("overview");
   const [spinOn, setSpinOn] = useState(true);
   const [heatOn, setHeatOn] = useState(false);
 
@@ -112,123 +116,195 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {/* Concentric Double-Bezel Hero Stage */}
       <motion.div
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
-        className="surface-card relative overflow-hidden p-0 grid lg:grid-cols-12"
+        transition={{ duration: 0.5, ease: STUDIO_EASE }}
+        className="bezel-shell"
       >
-        <div className="lg:col-span-5 relative z-10 p-6 sm:p-7 flex flex-col justify-between gap-5">
-          <div className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-[#c81e3a]/16 blur-3xl" />
-          <div className="relative space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-300">
-              <span className="live-dot" />
-              {cluster
-                ? `Live Telemetry · ${cluster.online_count}/${cluster.total_count} Isolated DBs`
-                : "Owner Portal · Scoped to Your Fleet"}
+        <div className="bezel-core surface-card relative p-0 grid lg:grid-cols-12 border-0 rounded-[20px]">
+          <div className="lg:col-span-5 relative z-10 p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <div className="pointer-events-none absolute -left-20 -top-20 h-60 w-60 rounded-full bg-[#c81e3a]/16 blur-3xl" />
+            <div className="relative space-y-3.5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                <span className="live-dot" />
+                {cluster
+                  ? `Live Telemetry · ${cluster.online_count}/${cluster.total_count} Isolated DBs`
+                  : "Owner Portal · Scoped to Your Fleet"}
+              </div>
+              <h1 className="font-[var(--font-display)] text-2xl sm:text-3xl xl:text-[34px] font-bold tracking-[-0.025em] text-[var(--text-primary)] leading-[1.08]">
+                Welcome back, {user?.full_name.split(" ")[0]}
+              </h1>
+              <p className="text-sm text-[var(--text-muted)] leading-relaxed max-w-sm">
+                {isStaff
+                  ? "Orchestrate job cards, workshop bays, spare parts, and GST billing across five isolated databases. Switch camera angles to inspect the 3D brake assembly."
+                  : "Track your vehicles, active service job cards, GST invoices, and upcoming maintenance reminders in one calm workspace."}
+              </p>
             </div>
-            <h1 className="font-[var(--font-display)] text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">
-              Welcome back, {user?.full_name.split(" ")[0]}
-            </h1>
-            <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-              {isStaff
-                ? "Manage jobs, bays, parts inventory, and GST billing across five isolated databases. Inspect the 3D brake assembly or toggle RPM Heat."
-                : "Track your vehicles, active service job cards, GST invoices, and upcoming maintenance reminders in one place."}
-            </p>
-          </div>
-          <div className="relative flex flex-wrap gap-2.5">
-            <Link to="/vehicles"><Button variant="secondary" size="md"><Car className="h-4 w-4" /> {isStaff ? "Fleet Registry" : "My Vehicles"}</Button></Link>
-            {canManage ? (
-              <Link to="/work-orders"><Button size="md"><Plus className="h-4 w-4" /> New Job Card <ArrowUpRight className="h-3.5 w-3.5" /></Button></Link>
-            ) : (
-              <Link to="/invoices"><Button size="md"><IndianRupee className="h-4 w-4" /> My Invoices <ArrowUpRight className="h-3.5 w-3.5" /></Button></Link>
-            )}
-          </div>
-        </div>
-
-        <div className="lg:col-span-7 relative min-h-[280px] lg:min-h-[348px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#050507] overflow-hidden">
-          <Suspense fallback={<div className="absolute inset-0 bg-[#050507]" />}>
-            <JetBlackHero3D
-              ref={heroRef}
-              compact
-              className="absolute inset-0 w-full h-full"
-              defaultFinishId="cherry_ceramic"
-            />
-          </Suspense>
-          <div className="pointer-events-none absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#0b0b0f]/75 backdrop-blur-xl px-3 py-1 font-mono text-[10px] text-[#c5cad3]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#d92646] shadow-[0_0_8px_#d92646]" />
-            <span>{badgeText}</span>
-          </div>
-
-          <div className="absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-1.5 rounded-full border border-white/12 bg-[#0b0b0f]/78 backdrop-blur-xl px-2.5 py-1.5 shadow-lg">
-            <div className="flex items-center gap-1 pr-1">
-              {SCULPTURE_FINISHES.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  title={f.label}
-                  aria-label={`Brake spec: ${f.label}`}
-                  aria-pressed={finishId === f.id}
-                  onClick={() => {
-                    setFinishId(f.id);
-                    heroRef.current?.setFinishById(f.id);
-                  }}
-                  className={cn(
-                    "h-3.5 w-3.5 rounded-full border transition-all cursor-pointer",
-                    finishId === f.id
-                      ? "border-[#e11d48] scale-115 ring-2 ring-[#e11d48]/35"
-                      : "border-white/25 hover:scale-110"
-                  )}
-                  style={{ background: f.swatch }}
-                />
-              ))}
+            <div className="relative flex flex-wrap items-center gap-2.5">
+              <Link to="/vehicles">
+                <Button variant="secondary" size="md" className="rounded-full px-4">
+                  <Car className="h-4 w-4" /> {isStaff ? "Fleet Registry" : "My Vehicles"}
+                </Button>
+              </Link>
+              {canManage ? (
+                <Link
+                  to="/work-orders"
+                  className="group btn-cherry inline-flex items-center gap-2.5 rounded-full py-1.5 pl-4 pr-1.5 text-sm font-semibold"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>New Job Card</span>
+                  <span className="cta-icon-disc h-7 w-7">
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                </Link>
+              ) : (
+                <Link
+                  to="/invoices"
+                  className="group btn-cherry inline-flex items-center gap-2.5 rounded-full py-1.5 pl-4 pr-1.5 text-sm font-semibold"
+                >
+                  <IndianRupee className="h-4 w-4" />
+                  <span>My Invoices</span>
+                  <span className="cta-icon-disc h-7 w-7">
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                </Link>
+              )}
             </div>
-            <span className="h-3 w-px bg-white/15" />
-            <button
-              type="button"
-              title="Reset view"
-              aria-label="Reset 3D view"
-              onClick={() => heroRef.current?.resetView()}
-              className="rounded-full p-1 text-[#9ca2ad] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+          </div>
+
+          <div className="lg:col-span-7 relative min-h-[296px] lg:min-h-[364px] border-t lg:border-t-0 lg:border-l border-[var(--border-color)] bg-[#050507] overflow-hidden">
+            <Suspense fallback={<div className="absolute inset-0 bg-[#050507]" />}>
+              <JetBlackHero3D
+                ref={heroRef}
+                compact
+                className="absolute inset-0 w-full h-full"
+                defaultFinishId="cherry_ceramic"
+              />
+            </Suspense>
+
+            <div className="pointer-events-none absolute bottom-3 right-3 z-10 hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#0b0b0f]/78 backdrop-blur-xl px-3 py-1 font-mono text-[10px] text-[#c5cad3]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#d92646] shadow-[0_0_8px_#d92646]" />
+              <span>{badgeText}</span>
+            </div>
+
+            {/* Camera focus preset rail */}
+            <div
+              role="group"
+              aria-label="Dashboard 3D camera angles"
+              className="absolute top-3.5 left-3.5 z-10 hidden sm:inline-flex items-center gap-0.5 rounded-full border border-white/12 bg-[#0b0b0f]/76 backdrop-blur-xl p-0.5"
             >
-              <RotateCcw className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              title="Toggle rotation"
-              aria-pressed={spinOn}
-              onClick={() => setSpinOn(heroRef.current?.toggleOrbit() ?? !spinOn)}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer",
-                spinOn ? "bg-[#c81e3a]/25 text-[#ffccd5] border border-[#d92646]/35" : "text-[#9ca2ad] hover:bg-white/10"
-              )}
-            >
-              <RotateCw className={cn("h-2.5 w-2.5", spinOn && "animate-spin")} style={{ animationDuration: "12s" }} />
-              Spin
-            </button>
-            <button
-              type="button"
-              title="Toggle high-RPM thermal heat glow"
-              aria-pressed={heatOn}
-              onClick={() => setHeatOn(heroRef.current?.toggleSurge() ?? !heatOn)}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer",
-                heatOn ? "bg-[#c81e3a]/30 text-[#ffccd5] border border-[#d92646]/45" : "text-[#9ca2ad] hover:bg-white/10"
-              )}
-            >
-              <Waves className="h-2.5 w-2.5" />
-              {heatOn ? "Heat ON" : "RPM Heat"}
-            </button>
+              {BRAKE_CAMERA_PRESETS.map((preset) => {
+                const active = cameraPreset === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setCameraPreset(preset.id);
+                      heroRef.current?.setCameraPreset(preset.id);
+                    }}
+                    className={cn(
+                      "relative rounded-full px-2.5 py-1 text-[10px] font-medium transition-colors cursor-pointer",
+                      active ? "text-white" : "text-[#9ca2ad] hover:text-white"
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="dash-cam-pill"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-[#c81e3a]/32 border border-[#d92646]/45"
+                      />
+                    )}
+                    <span className="relative z-10">{preset.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-1.5 rounded-full border border-white/12 bg-[#0b0b0f]/80 backdrop-blur-xl px-2.5 py-1.5 shadow-lg">
+              <div className="flex items-center gap-1 pr-1">
+                {SCULPTURE_FINISHES.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    title={f.label}
+                    aria-label={`Brake spec: ${f.label}`}
+                    aria-pressed={finishId === f.id}
+                    onClick={() => {
+                      setFinishId(f.id);
+                      heroRef.current?.setFinishById(f.id);
+                    }}
+                    className={cn(
+                      "h-3.5 w-3.5 rounded-full border transition-all cursor-pointer",
+                      finishId === f.id
+                        ? "border-[#e11d48] scale-115 ring-2 ring-[#e11d48]/35"
+                        : "border-white/25 hover:scale-110"
+                    )}
+                    style={{ background: f.swatch }}
+                  />
+                ))}
+              </div>
+              <span className="h-3 w-px bg-white/15" />
+              <button
+                type="button"
+                title="Reset view"
+                aria-label="Reset 3D view"
+                onClick={() => {
+                  setCameraPreset("overview");
+                  heroRef.current?.resetView();
+                }}
+                className="rounded-full p-1 text-[#9ca2ad] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                title="Toggle rotation"
+                aria-pressed={spinOn}
+                onClick={() => setSpinOn(heroRef.current?.toggleOrbit() ?? !spinOn)}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer",
+                  spinOn ? "bg-[#c81e3a]/25 text-[#ffccd5] border border-[#d92646]/35" : "text-[#9ca2ad] hover:bg-white/10"
+                )}
+              >
+                <RotateCw className={cn("h-2.5 w-2.5", spinOn && "animate-spin")} style={{ animationDuration: "12s" }} />
+                Spin
+              </button>
+              <button
+                type="button"
+                title="Toggle high-RPM thermal heat glow"
+                aria-pressed={heatOn}
+                onClick={() => setHeatOn(heroRef.current?.toggleSurge() ?? !heatOn)}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer",
+                  heatOn ? "bg-[#c81e3a]/30 text-[#ffccd5] border border-[#d92646]/45" : "text-[#9ca2ad] hover:bg-white/10"
+                )}
+              >
+                <Waves className="h-2.5 w-2.5" />
+                {heatOn ? "Heat ON" : "RPM Heat"}
+              </button>
+            </div>
           </div>
         </div>
       </motion.div>
 
-      {cluster && <DatabaseClusterRibbon cluster={cluster} />}
+      {cluster && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.06, ease: STUDIO_EASE }}
+        >
+          <DatabaseClusterRibbon cluster={cluster} />
+        </motion.div>
+      )}
 
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, delay: 0.08 }}
+        transition={{ duration: 0.48, delay: 0.11, ease: STUDIO_EASE }}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
       >
         <StatCard to="/invoices" label={isStaff ? "Total Revenue" : "My Total Spend"} value={formatINR(summary.total_revenue)} subtext={`Avg ${formatINR(summary.avg_ticket_value)}`} icon={<IndianRupee className="h-5 w-5" />} tone="success" />
@@ -245,7 +321,12 @@ export function DashboardPage() {
         <StatCard to="/maintenance" label="Due Reminders" value={summary.overdue_reminders} subtext="Alerts queue" icon={<BellRing className="h-5 w-5" />} tone={summary.overdue_reminders > 0 ? "danger" : "success"} />
       </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.16, ease: STUDIO_EASE }}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-5"
+      >
         <Card className={isStaff ? "lg:col-span-5" : "lg:col-span-7"}>
           <div className="mb-4">
             <h2 className="font-[var(--font-display)] text-base font-semibold">{isStaff ? "Revenue vs Collections" : "Billed vs Paid"}</h2>
@@ -325,7 +406,7 @@ export function DashboardPage() {
             </div>
           </Card>
         )}
-      </div>
+      </motion.div>
 
       <div className={cn("grid grid-cols-1 gap-5", isStaff && "xl:grid-cols-12")}>
         {isStaff && <div className="xl:col-span-6"><BayStatusWidget bays={bays} /></div>}

@@ -14,6 +14,15 @@ import { cn } from "../../lib/format";
 export type SculptureFinishId = BrakeSpecId;
 export const SCULPTURE_FINISHES = BRAKE_SPECS;
 
+export type BrakeCameraPresetId = "overview" | "caliper" | "hub" | "vanes";
+
+export const BRAKE_CAMERA_PRESETS: { id: BrakeCameraPresetId; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "caliper", label: "Caliper" },
+  { id: "hub", label: "Hub" },
+  { id: "vanes", label: "Vanes" },
+];
+
 export interface JetBlackHeroHandle {
   resetView: () => void;
   zoomIn: () => void;
@@ -21,6 +30,7 @@ export interface JetBlackHeroHandle {
   toggleOrbit: () => boolean;
   toggleSurge: () => boolean;
   setFinishById: (id: SculptureFinishId) => void;
+  setCameraPreset: (id: BrakeCameraPresetId) => void;
 }
 
 interface JetBlackHero3DProps {
@@ -43,12 +53,18 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
     const prefersReducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const [spinning, setSpinning] = useState(!prefersReducedMotion);
     const [surge, setSurge] = useState(false);
+    const [sceneReady, setSceneReady] = useState(false);
     const [webglError, setWebglError] = useState<string | null>(null);
 
     const stateRef = useRef({ specId, spinning, surge });
     stateRef.current = { specId, spinning, surge };
     const applySpecRef = useRef<((spec: BrakeSpec) => void) | null>(null);
-    const cameraActionsRef = useRef<{ resetView: () => void; zoomIn: () => void; zoomOut: () => void } | null>(null);
+    const cameraActionsRef = useRef<{
+      resetView: () => void;
+      zoomIn: () => void;
+      zoomOut: () => void;
+      setCameraPreset: (id: BrakeCameraPresetId) => void;
+    } | null>(null);
 
     useEffect(() => {
       const spec = BRAKE_SPECS.find((s) => s.id === specId) || BRAKE_SPECS[0];
@@ -70,6 +86,7 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         return next;
       },
       setFinishById: (id: SculptureFinishId) => setSpecId(mapLegacyFinish(id)),
+      setCameraPreset: (id: BrakeCameraPresetId) => cameraActionsRef.current?.setCameraPreset(id),
     }), []);
 
     useEffect(() => {
@@ -88,7 +105,8 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       const width = container.clientWidth || 640;
       const height = container.clientHeight || 420;
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+      const dprCap = width < 768 ? 1.5 : 2.0;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
       renderer.setSize(width, height);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.12;
@@ -119,8 +137,7 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
           if (w < 1024) {
             return { pos: new THREE.Vector3(1.4, 0.85, aspect < 0.8 ? 9.0 : 7.8), target: new THREE.Vector3(0, 0.0, 0), shift: 0, scale: 0.78 };
           }
-          // Hero pocket cleanly centered between left headline & right Sign In card
-          return { pos: new THREE.Vector3(2.35, 0.68, aspect < 1.45 ? 8.0 : 7.4), target: new THREE.Vector3(0.18, -0.06, 0), shift: -0.08, scale: 0.80 };
+          return { pos: new THREE.Vector3(2.35, 0.68, w < 1480 ? 8.2 : 7.5), target: new THREE.Vector3(w < 1480 ? 0.55 : 0.22, -0.06, 0), shift: w < 1480 ? -0.72 : -0.12, scale: w < 1480 ? 0.76 : 0.80 };
         }
         return { pos: new THREE.Vector3(2.25, compact ? 0.68 : 0.80, compact ? 5.35 : 5.65), target: new THREE.Vector3(0.05, -0.04, 0), shift: 0, scale: compact ? 0.86 : 0.90 };
       };
@@ -135,32 +152,79 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       controls.enableDamping = true;
       controls.dampingFactor = 0.055;
       controls.enablePan = false;
-      controls.minDistance = compact ? 3.1 : 3.6;
+      controls.minDistance = compact ? 2.5 : 3.0;
       controls.maxDistance = heroLayout ? 10.6 : 8.5;
       controls.minPolarAngle = 0.22;
       controls.maxPolarAngle = Math.PI / 2 + 0.18;
       controls.target.copy(defaultTarget);
       controls.update();
 
+      // Smooth damped camera preset transitions
+      let transitionGoal: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+      const flyTo = (pos: THREE.Vector3, target: THREE.Vector3) => {
+        if (reducedMotion) {
+          camera.position.copy(pos);
+          controls.target.copy(target);
+          controls.update();
+          transitionGoal = null;
+          return;
+        }
+        transitionGoal = { pos: pos.clone(), target: target.clone() };
+      };
+
+      const presetVectors = (preset: BrakeCameraPresetId) => {
+        const s = initFrame.scale;
+        const distScale = heroLayout ? 1.15 : 0.96;
+        switch (preset) {
+          case "caliper":
+            return {
+              pos: new THREE.Vector3(2.4 * distScale, 0.85, 3.6 * distScale),
+              target: new THREE.Vector3(0.85 * s, 0.28 * s, 0.08),
+            };
+          case "hub":
+            return {
+              pos: new THREE.Vector3(-0.35, 0.35, 3.45 * distScale),
+              target: new THREE.Vector3(initFrame.shift, 0.04, 0.0),
+            };
+          case "vanes":
+            return {
+              pos: new THREE.Vector3(-3.3 * distScale, 0.65, -3.5 * distScale),
+              target: new THREE.Vector3(0.0, 0.0, -0.05),
+            };
+          case "overview":
+          default:
+            return { pos: defaultPos.clone(), target: defaultTarget.clone() };
+        }
+      };
+
       let isDragging = false;
-      const onStart = () => { isDragging = true; };
+      const onStart = () => {
+        isDragging = true;
+        transitionGoal = null;
+      };
       const onEnd = () => { isDragging = false; };
       controls.addEventListener("start", onStart);
       controls.addEventListener("end", onEnd);
 
       cameraActionsRef.current = {
-        resetView: () => { camera.position.copy(defaultPos); controls.target.copy(defaultTarget); controls.update(); },
+        resetView: () => flyTo(defaultPos, defaultTarget),
         zoomIn: () => {
+          transitionGoal = null;
           const d = camera.position.clone().sub(controls.target);
           camera.position.copy(controls.target).add(d.normalize().multiplyScalar(Math.max(controls.minDistance, d.length() * 0.82)));
         },
         zoomOut: () => {
+          transitionGoal = null;
           const d = camera.position.clone().sub(controls.target);
           camera.position.copy(controls.target).add(d.normalize().multiplyScalar(Math.min(controls.maxDistance, d.length() * 1.2)));
         },
+        setCameraPreset: (id: BrakeCameraPresetId) => {
+          const { pos, target } = presetVectors(id);
+          flyTo(pos, target);
+        },
       };
 
-      // Studio light rig: sweeping cool-smoke face fill + neutral key + clean rear rim + low cherry bounce
+      // Studio light rig
       scene.add(new THREE.HemisphereLight(0xdbe0ea, 0x09090d, 0.42));
       const keyLight = new THREE.DirectionalLight(0xfcfaf7, 2.15);
       keyLight.position.set(4.6, 5.8, 6.2);
@@ -178,7 +242,6 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       backLight.position.set(2.4, 3.8, -6.4);
       scene.add(backLight);
 
-      // Positioned low beneath rotor so it casts studio bounce without a hotspot dot on the hub
       const cherryKick = new THREE.PointLight(0xd92646, 6.2, 14, 1.9);
       cherryKick.position.set(-0.3, -2.35, 1.4);
       scene.add(cherryKick);
@@ -193,7 +256,6 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       brake.root.rotation.set(-0.06, -0.26, 0.0);
       stageGroup.add(brake.root);
 
-      // Matte Jet-Black precision workshop bay floor with radial torque rings & cherry bounce
       const floorUniforms = {
         uTime: { value: 0 },
         uEnergy: { value: 0 },
@@ -220,12 +282,11 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         cherryKick.color.set(spec.accentHex);
       };
 
-      // Subtle pointer-follow tilt inertia
       const pointer = { tx: 0, ty: 0, x: 0, y: 0 };
       const onPointerMove = (e: PointerEvent) => {
         if (reducedMotion) return;
-        pointer.tx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 0.28;
-        pointer.ty = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.16;
+        pointer.tx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 0.24;
+        pointer.ty = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.14;
       };
       window.addEventListener("pointermove", onPointerMove, { passive: true });
 
@@ -234,11 +295,12 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         const h = container.clientHeight || 420;
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 768 ? 1.5 : 2.0));
         renderer.setSize(w, h);
         const f = computeFraming(w, h);
         stageGroup.position.x = f.shift;
         stageGroup.scale.setScalar(f.scale);
-        if (!isDragging) {
+        if (!isDragging && !transitionGoal) {
           defaultPos.copy(f.pos);
           defaultTarget.copy(f.target);
         }
@@ -252,6 +314,7 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       let isVisible = true;
       let isTabActive = !document.hidden;
       let disposed = false;
+      let firstFramePainted = false;
 
       const stopLoop = () => {
         if (rafId) {
@@ -295,30 +358,48 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
         elapsed += dt;
 
         const targetEnergy = stateRef.current.surge ? 1.0 : 0.0;
-        energySmooth = THREE.MathUtils.lerp(energySmooth, targetEnergy, 0.045);
+        energySmooth = THREE.MathUtils.lerp(energySmooth, targetEnergy, 0.05);
 
         if (stateRef.current.spinning) {
           const speed = 0.58 + energySmooth * 4.2;
           brake.rotorSpin.rotation.z -= dt * speed;
         }
 
-        // Smooth thermal cherry glow across drilled friction track during high-RPM heat test
+        if (transitionGoal && !isDragging) {
+          const alpha = 1 - Math.exp(-5.4 * dt);
+          camera.position.lerp(transitionGoal.pos, alpha);
+          controls.target.lerp(transitionGoal.target, alpha);
+          if (
+            camera.position.distanceTo(transitionGoal.pos) < 0.015 &&
+            controls.target.distanceTo(transitionGoal.target) < 0.015
+          ) {
+            camera.position.copy(transitionGoal.pos);
+            controls.target.copy(transitionGoal.target);
+            transitionGoal = null;
+          }
+        }
+
         brake.thermalMat.opacity = energySmooth * (0.62 + 0.10 * Math.sin(elapsed * 5.0));
         cherryKick.intensity = 6.2 + energySmooth * 12.0;
 
         pointer.x = THREE.MathUtils.lerp(pointer.x, pointer.tx, 0.05);
         pointer.y = THREE.MathUtils.lerp(pointer.y, pointer.ty, 0.05);
-        if (!isDragging) {
+        if (!isDragging && !transitionGoal) {
           brake.root.rotation.y = -0.26 + pointer.x;
           brake.root.rotation.x = -0.06 + pointer.y;
         }
-        stageGroup.position.y = reducedMotion ? 0.08 : 0.08 + Math.sin(elapsed * 0.9) * 0.045;
+        stageGroup.position.y = reducedMotion ? 0.08 : 0.08 + Math.sin(elapsed * 0.9) * 0.04;
 
         floorUniforms.uTime.value = elapsed;
         floorUniforms.uEnergy.value = energySmooth;
 
         controls.update();
         renderer.render(scene, camera);
+
+        if (!firstFramePainted) {
+          firstFramePainted = true;
+          setSceneReady(true);
+        }
       };
       animate();
 
@@ -357,6 +438,15 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
     return (
       <div className={cn("overflow-hidden select-none cursor-grab active:cursor-grabbing bg-[#050507]", !className?.includes("absolute") && !className?.includes("fixed") && "relative", className)}>
         <div ref={containerRef} className="absolute inset-0 w-full h-full" />
+        <div
+          aria-hidden={sceneReady}
+          className={cn(
+            "pointer-events-none absolute inset-0 flex items-center justify-center bg-[#050507] transition-opacity duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]",
+            sceneReady ? "opacity-0" : "opacity-100"
+          )}
+        >
+          <div className="h-20 w-20 rounded-full border border-white/10 border-t-[#d92646] animate-spin" />
+        </div>
       </div>
     );
   }
