@@ -17,7 +17,7 @@ from app.models.service_bay import ServiceBay
 from app.models.service_catalog import ServiceCatalogItem
 from app.models.user import User, UserRole
 from app.models.vehicle import Vehicle
-from app.models.work_order import WorkOrder, WorkOrderItem, WorkOrderItemType, WorkOrderStatus
+from app.models.work_order import WorkOrder, WorkOrderItem, WorkOrderItemType, WorkOrderPriority, WorkOrderStatus
 from app.schemas.work_order import WorkOrderCreate, WorkOrderItemCreate, WorkOrderRead, WorkOrderStatusUpdate, WorkOrderUpdate
 from app.services.audit import log_action
 from app.services.export_service import build_csv
@@ -46,7 +46,10 @@ def _serialize_orders(orders: list[WorkOrder], identity_db: Session, fleet_db: S
     cust_map = {c.id: c.full_name for c in identity_db.scalars(select(Customer).where(Customer.id.in_(cids))).all()}
     mech_map = {m.id: m.full_name for m in (identity_db.scalars(select(User).where(User.id.in_(mids))).all() if mids else [])}
     veh_map = {v.id: v for v in fleet_db.scalars(select(Vehicle).where(Vehicle.id.in_(vids))).all()}
-    invoiced_ids = set(billing_db.scalars(select(Invoice.work_order_id).where(Invoice.work_order_id.in_(oids))).all())
+    invoice_map = {
+        inv.work_order_id: inv.id
+        for inv in billing_db.scalars(select(Invoice).where(Invoice.work_order_id.in_(oids))).all()
+    }
     out: list[WorkOrderRead] = []
     for o in orders:
         d = WorkOrderRead.model_validate(o)
@@ -57,7 +60,8 @@ def _serialize_orders(orders: list[WorkOrder], identity_db: Session, fleet_db: S
             d.vehicle_label = f"{veh.year} {veh.make} {veh.model}"
             d.registration_number = veh.registration_number
         d.bay_code = o.bay.code if o.bay else None
-        d.has_invoice = o.id in invoiced_ids
+        d.invoice_id = invoice_map.get(o.id)
+        d.has_invoice = d.invoice_id is not None
         out.append(d)
     return out
 
@@ -81,6 +85,7 @@ def export_work_orders_csv(
 @router.get("", response_model=list[WorkOrderRead])
 def list_work_orders(
     order_status: WorkOrderStatus | None = Query(default=None, alias="status"),
+    priority: WorkOrderPriority | None = Query(default=None),
     mechanic_id: int | None = Query(default=None), vehicle_id: int | None = Query(default=None),
     search: str | None = Query(default=None),
     workshop_db: Session = Depends(get_workshop_db), identity_db: Session = Depends(get_identity_db),
@@ -95,13 +100,30 @@ def list_work_orders(
         stmt = stmt.where(WorkOrder.customer_id == cust.id)
     if order_status:
         stmt = stmt.where(WorkOrder.status == order_status)
+    if priority:
+        stmt = stmt.where(WorkOrder.priority == priority)
     if mechanic_id:
         stmt = stmt.where(WorkOrder.mechanic_id == mechanic_id)
     if vehicle_id:
         stmt = stmt.where(WorkOrder.vehicle_id == vehicle_id)
-    if search:
+    if search and search.strip():
         p = f"%{search.strip()}%"
-        stmt = stmt.where(or_(WorkOrder.order_number.ilike(p), WorkOrder.complaint.ilike(p)))
+        matching_cust_ids = list(
+            identity_db.scalars(select(Customer.id).where(Customer.full_name.ilike(p))).all()
+        )
+        matching_veh_ids = list(
+            fleet_db.scalars(
+                select(Vehicle.id).where(
+                    or_(Vehicle.registration_number.ilike(p), Vehicle.make.ilike(p), Vehicle.model.ilike(p))
+                )
+            ).all()
+        )
+        clauses = [WorkOrder.order_number.ilike(p), WorkOrder.complaint.ilike(p)]
+        if matching_cust_ids:
+            clauses.append(WorkOrder.customer_id.in_(matching_cust_ids))
+        if matching_veh_ids:
+            clauses.append(WorkOrder.vehicle_id.in_(matching_veh_ids))
+        stmt = stmt.where(or_(*clauses))
     rows = workshop_db.scalars(stmt.order_by(WorkOrder.created_at.desc())).unique().all()
     return _serialize_orders(rows, identity_db, fleet_db, billing_db)
 
@@ -160,9 +182,16 @@ def update_work_order(
     actor: User = Depends(require_roles(UserRole.ADMIN, UserRole.ADVISOR, UserRole.MECHANIC)),
 ) -> WorkOrderRead:
     order = _load_order(workshop_db, order_id)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    previous_bay_id = order.bay_id
+    updates = payload.model_dump(exclude_unset=True)
+    if "mechanic_id" in updates and updates["mechanic_id"] is not None and not identity_db.get(User, updates["mechanic_id"]):
+        raise NotFoundError("Assigned mechanic not found.")
+    if "bay_id" in updates and updates["bay_id"] is not None and not workshop_db.get(ServiceBay, updates["bay_id"]):
+        raise NotFoundError("Selected service bay not found.")
+    for field, value in updates.items():
         setattr(order, field, value)
-    sync_bay_and_vehicle_status(workshop_db, fleet_db, order)
+    workshop_db.flush()
+    sync_bay_and_vehicle_status(workshop_db, fleet_db, order, previous_bay_id=previous_bay_id)
     workshop_db.commit()
     fleet_db.commit()
     log_action(telemetry_db, action="work_order.update", entity_type="work_order", entity_id=order.order_number, summary=f"Updated job card {order.order_number}", actor=actor)
@@ -204,6 +233,8 @@ def add_order_item(
     order = _load_order(workshop_db, order_id)
     if order.status in {WorkOrderStatus.DELIVERED, WorkOrderStatus.CANCELLED}:
         raise BusinessRuleError("Cannot add line items to a closed work order.")
+    if billing_db.scalar(select(Invoice.id).where(Invoice.work_order_id == order.id)):
+        raise BusinessRuleError("Cannot modify line items after an invoice has been generated.")
     description, unit_price = payload.description, payload.unit_price
     if payload.item_type == WorkOrderItemType.SERVICE and payload.service_id:
         svc = workshop_db.get(ServiceCatalogItem, payload.service_id)
@@ -238,6 +269,8 @@ def remove_order_item(
     actor: User = Depends(require_roles(UserRole.ADMIN, UserRole.ADVISOR)),
 ) -> WorkOrderRead:
     order = _load_order(workshop_db, order_id)
+    if billing_db.scalar(select(Invoice.id).where(Invoice.work_order_id == order.id)):
+        raise BusinessRuleError("Cannot remove line items after an invoice has been generated.")
     item = next((i for i in order.items if i.id == item_id), None)
     if not item:
         raise NotFoundError("Line item not found on this work order.")

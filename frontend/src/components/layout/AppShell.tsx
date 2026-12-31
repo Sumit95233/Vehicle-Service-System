@@ -31,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [dbBadge, setDbBadge] = useState<{ online: number; total: number }>({ online: 5, total: 5 });
+  const [dbBadge, setDbBadge] = useState<{ online: number; total: number; checked: boolean; error: boolean }>({ online: 5, total: 5, checked: false, error: false });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -48,9 +48,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    api.get<{ databases_online: number; databases_total: number }>("/health")
-      .then((h) => setDbBadge({ online: h.databases_online, total: h.databases_total }))
-      .catch(() => {});
+    let active = true;
+    const checkHealth = () => {
+      api.get<{ databases_online: number; databases_total: number }>("/health")
+        .then((h) => {
+          if (active) setDbBadge({ online: h.databases_online, total: h.databases_total, checked: true, error: false });
+        })
+        .catch(() => {
+          if (active) setDbBadge((prev) => ({ ...prev, online: 0, checked: true, error: true }));
+        });
+    };
+    checkHealth();
+    const timer = window.setInterval(checkHealth, 60000);
+    return () => { active = false; window.clearInterval(timer); };
   }, []);
 
   const visibleNav = isStaff
@@ -65,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <div className="leading-tight min-w-0">
           <p className="font-[var(--font-display)] text-base font-bold tracking-tight text-[var(--text-primary)] truncate">AutoPulse</p>
-          <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)] truncate">Vehicle Service System</p>
+          <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)] truncate">Fleet &amp; Service OS</p>
         </div>
       </div>
 
@@ -104,12 +114,24 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       <div className="shrink-0 p-3 space-y-2 border-t border-[var(--border-color)]">
-        <Link to="/analytics" onClick={() => setSidebarOpen(false)} className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[11px] hover:border-emerald-500/40 transition-colors">
-          <span className="flex items-center gap-2 font-medium text-emerald-600 dark:text-emerald-300">
-            <span className="live-dot" />
-            <span>{dbBadge.online}/{dbBadge.total} DBs Online</span>
+        <Link to="/analytics" onClick={() => setSidebarOpen(false)} className={cn(
+          "flex items-center justify-between rounded-xl border px-3 py-1.5 text-[11px] transition-colors",
+          dbBadge.error || dbBadge.online < dbBadge.total
+            ? "border-amber-500/30 bg-amber-500/10 hover:border-amber-500/50"
+            : "border-emerald-500/20 bg-emerald-500/5 hover:border-emerald-500/40"
+        )}>
+          <span className={cn(
+            "flex items-center gap-2 font-medium",
+            dbBadge.error || dbBadge.online < dbBadge.total
+              ? "text-amber-700 dark:text-amber-300"
+              : "text-emerald-600 dark:text-emerald-300"
+          )}>
+            {dbBadge.error || dbBadge.online < dbBadge.total
+              ? <span className="h-2 w-2 rounded-full bg-amber-500" />
+              : <span className="live-dot" />}
+            <span>{dbBadge.error ? "API Unreachable" : `${dbBadge.online}/${dbBadge.total} DBs Online`}</span>
           </span>
-          <Database className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+          <Database className={cn("h-3.5 w-3.5 shrink-0", dbBadge.error || dbBadge.online < dbBadge.total ? "text-amber-500" : "text-emerald-500")} />
         </Link>
 
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-2.5">
@@ -190,9 +212,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
-            <Link to="/analytics" className="hidden md:inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-300 whitespace-nowrap">
-              <span className="live-dot" />
-              Multi-DB Cluster: {dbBadge.online}/{dbBadge.total}
+            <Link to="/analytics" className={cn(
+              "hidden md:inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-colors",
+              dbBadge.error || dbBadge.online < dbBadge.total
+                ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+            )}>
+              {dbBadge.error || dbBadge.online < dbBadge.total
+                ? <span className="h-2 w-2 rounded-full bg-amber-500" />
+                : <span className="live-dot" />}
+              {dbBadge.error ? "Cluster Offline" : `Multi-DB Cluster: ${dbBadge.online}/${dbBadge.total}`}
             </Link>
             <button onClick={toggleTheme} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer transition-colors" aria-label="Toggle color theme">
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}

@@ -154,6 +154,7 @@ export interface WorkOrder {
   mechanic_name?: string | null;
   bay_code?: string | null;
   has_invoice: boolean;
+  invoice_id?: number | null;
   items: WorkOrderItem[];
 }
 

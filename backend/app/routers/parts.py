@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -9,9 +10,23 @@ from app.models.part import Part
 from app.models.user import User, UserRole
 from app.schemas.part import PartCreate, PartRead, PartUpdate, StockAdjustmentRequest
 from app.services.audit import log_action
+from app.services.export_service import build_csv
 from app.services.inventory_service import adjust_part_stock
 
 router = APIRouter(prefix="/parts", tags=["Inventory"])
+
+
+@router.get("/export/csv")
+def export_parts_csv(
+    workshop_db: Session = Depends(get_workshop_db),
+    _actor: User = Depends(require_roles(UserRole.ADMIN, UserRole.ADVISOR)),
+) -> Response:
+    parts = workshop_db.scalars(select(Part).where(Part.is_active.is_(True)).order_by(Part.sku)).all()
+    csv_text = build_csv(
+        ["SKU", "Name", "Category", "Brand", "Supplier", "Unit Cost (INR)", "Selling Price (INR)", "Stock", "Reorder Level", "Bin", "Low Stock"],
+        [[p.sku, p.name, p.category, p.brand or "", p.supplier or "", p.unit_cost, p.unit_price, p.quantity_in_stock, p.reorder_level, p.bin_location or "", "YES" if p.quantity_in_stock <= p.reorder_level else "NO"] for p in parts],
+    )
+    return Response(content=csv_text, media_type="text/csv", headers={"Content-Disposition": "attachment; filename=inventory_parts.csv"})
 
 
 @router.get("", response_model=list[PartRead])

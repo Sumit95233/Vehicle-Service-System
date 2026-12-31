@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Plus, CheckCircle2, Fuel, CalendarClock } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Plus, CheckCircle2, Fuel, CalendarClock, AlertTriangle, BellRing, X } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { formatDate, formatINRPrecise, formatNumber } from "../lib/format";
-import { Badge, PageHeader, StatusPill } from "../components/ui/Display";
+import { Badge, PageHeader, StatCard, StatusPill } from "../components/ui/Display";
 import { Button, Field, Input, Select } from "../components/ui/FormControls";
 import { DataTable, type Column } from "../components/ui/DataTable";
 import { Modal } from "../components/ui/Modal";
@@ -39,12 +39,22 @@ export function MaintenanceFuelPage() {
       setReminders(r);
       setFuelLogs(f);
       setVehicles(v.items);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Failed to load maintenance data", "error");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [notify]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
+
+  const metrics = useMemo(() => {
+    const overdueSchedules = schedules.filter((s) => s.due_state === "overdue").length;
+    const openReminders = reminders.filter((r) => r.status === "due" || r.status === "overdue").length;
+    const effValues = fuelLogs.map((f) => f.km_per_liter).filter((v): v is number => v !== null && v !== undefined && v > 0);
+    const avgKmpl = effValues.length ? effValues.reduce((a, b) => a + b, 0) / effValues.length : null;
+    return { overdueSchedules, openReminders, avgKmpl };
+  }, [schedules, reminders, fuelLogs]);
 
   async function addFuel(e: FormEvent) {
     e.preventDefault();
@@ -56,7 +66,7 @@ export function MaintenanceFuelPage() {
       });
       notify("Fuel log added.");
       setFuelOpen(false);
-      load();
+      void load();
     } catch (err) {
       notify(err instanceof Error ? err.message : "Failed to save fuel log", "error");
     }
@@ -72,7 +82,7 @@ export function MaintenanceFuelPage() {
       });
       notify("Maintenance schedule created.");
       setSchOpen(false);
-      load();
+      void load();
     } catch (err) {
       notify(err instanceof Error ? err.message : "Could not create schedule", "error");
     }
@@ -82,41 +92,44 @@ export function MaintenanceFuelPage() {
     try {
       await api.patch(`/maintenance/reminders/${r.id}/status`, { status });
       notify(`Reminder marked ${status}.`);
-      load();
+      void load();
     } catch (err) {
       notify(err instanceof Error ? err.message : "Update failed", "error");
     }
   }
 
   const schCols: Column<MaintenanceSchedule>[] = [
-    { key: "veh", header: "Vehicle", render: (s) => <div><p className="font-mono text-xs font-semibold text-[var(--accent)]">{s.vehicle_plate}</p><p className="text-[11px] text-[var(--text-muted)]">{s.vehicle_label}</p></div> },
-    { key: "svc", header: "Service Plan", render: (s) => <span className="font-medium text-xs">{s.service_name}</span> },
+    { key: "veh", header: "Vehicle", sortValue: (s) => s.vehicle_plate || "", render: (s) => <div><p className="font-mono text-xs font-semibold text-[var(--accent)]">{s.vehicle_plate}</p><p className="text-[11px] text-[var(--text-muted)]">{s.vehicle_label}</p></div> },
+    { key: "svc", header: "Service Plan", sortValue: (s) => s.service_name, render: (s) => <span className="font-medium text-xs">{s.service_name}</span> },
     { key: "int", header: "Interval", render: (s) => <span className="text-xs text-[var(--text-muted)]">{s.interval_km ? `${formatNumber(s.interval_km)} km` : ""} / {s.interval_days} days</span> },
-    { key: "due", header: "Next Due", render: (s) => <div className="text-xs tabular-nums"><p>{formatDate(s.next_due_date)}</p><p className="text-[var(--text-muted)]">{s.next_due_km ? `${formatNumber(s.next_due_km)} km` : "—"}</p></div> },
-    { key: "state", header: "State", render: (s) => <StatusPill status={s.due_state} /> },
+    { key: "due", header: "Next Due", sortValue: (s) => s.next_due_date || "", render: (s) => <div className="text-xs tabular-nums"><p>{formatDate(s.next_due_date)}</p><p className="text-[11px] text-[var(--text-muted)]">{s.next_due_km ? `${formatNumber(s.next_due_km)} km` : "—"}</p></div> },
+    { key: "state", header: "State", sortValue: (s) => s.due_state, render: (s) => <StatusPill status={s.due_state} /> },
   ];
 
   const remCols: Column<ServiceReminder>[] = [
-    { key: "veh", header: "Plate", render: (r) => <span className="font-mono text-xs text-[var(--accent)]">{r.vehicle_plate}</span> },
-    { key: "title", header: "Reminder", render: (r) => <div><p className="font-medium text-xs">{r.title}</p><p className="text-[11px] text-[var(--text-muted)]">{r.message}</p></div> },
-    { key: "date", header: "Due Date", render: (r) => <span className="text-xs">{formatDate(r.due_date)}</span> },
-    { key: "st", header: "Status", render: (r) => <StatusPill status={r.status} /> },
+    { key: "veh", header: "Plate", sortValue: (r) => r.vehicle_plate || "", render: (r) => <span className="font-mono text-xs text-[var(--accent)]">{r.vehicle_plate}</span> },
+    { key: "title", header: "Reminder", sortValue: (r) => r.title, render: (r) => <div><p className="font-medium text-xs">{r.title}</p><p className="text-[11px] text-[var(--text-muted)]">{r.message}</p></div> },
+    { key: "date", header: "Due Date", sortValue: (r) => r.due_date, render: (r) => <span className="text-xs">{formatDate(r.due_date)}</span> },
+    { key: "st", header: "Status", sortValue: (r) => r.status, render: (r) => <StatusPill status={r.status} /> },
     ...(canManage ? [{
       key: "act", header: "",
-      render: (r: ServiceReminder) => r.status !== "completed" ? (
-        <Button size="sm" variant="secondary" onClick={() => markReminder(r, "completed")}><CheckCircle2 className="h-3.5 w-3.5" /> Done</Button>
+      render: (r: ServiceReminder) => r.status !== "completed" && r.status !== "dismissed" ? (
+        <div className="flex items-center justify-end gap-1.5">
+          <Button size="sm" variant="secondary" onClick={() => markReminder(r, "completed")}><CheckCircle2 className="h-3.5 w-3.5" /> Done</Button>
+          <Button size="sm" variant="ghost" aria-label={`Dismiss ${r.title}`} onClick={() => markReminder(r, "dismissed")}><X className="h-3.5 w-3.5" /></Button>
+        </div>
       ) : null,
     }] : []),
   ];
 
   const fuelCols: Column<FuelLog>[] = [
-    { key: "veh", header: "Vehicle", render: (f) => <span className="font-mono text-xs text-[var(--accent)]">{f.vehicle_plate}</span> },
-    { key: "date", header: "Date", render: (f) => <span className="text-xs">{formatDate(f.fill_date)}</span> },
-    { key: "odo", header: "Odometer", render: (f) => <span className="text-xs tabular-nums">{formatNumber(f.odometer_km)} km</span> },
-    { key: "qty", header: "Liters", render: (f) => <span className="text-xs tabular-nums">{f.liters.toFixed(1)} L</span> },
-    { key: "cost", header: "Total Cost", render: (f) => <span className="text-xs font-semibold tabular-nums">{formatINRPrecise(f.total_cost)}</span> },
-    { key: "rate", header: "₹/L", render: (f) => <span className="text-xs text-[var(--text-muted)] tabular-nums">{formatINRPrecise(f.cost_per_liter)}</span> },
-    { key: "eff", header: "Efficiency", render: (f) => f.km_per_liter ? <Badge variant="success">{f.km_per_liter} km/L</Badge> : <span className="text-xs text-[var(--text-muted)]">—</span> },
+    { key: "veh", header: "Vehicle", sortValue: (f) => f.vehicle_plate || "", render: (f) => <span className="font-mono text-xs text-[var(--accent)]">{f.vehicle_plate}</span> },
+    { key: "date", header: "Date", sortValue: (f) => f.fill_date, render: (f) => <span className="text-xs">{formatDate(f.fill_date)}</span> },
+    { key: "odo", header: "Odometer", sortValue: (f) => f.odometer_km, render: (f) => <span className="text-xs tabular-nums">{formatNumber(f.odometer_km)} km</span> },
+    { key: "qty", header: "Liters", sortValue: (f) => f.liters, render: (f) => <span className="text-xs tabular-nums">{f.liters.toFixed(1)} L</span> },
+    { key: "cost", header: "Total Cost", sortValue: (f) => f.total_cost, render: (f) => <span className="text-xs font-semibold tabular-nums">{formatINRPrecise(f.total_cost)}</span> },
+    { key: "rate", header: "₹/L", sortValue: (f) => f.cost_per_liter, render: (f) => <span className="text-xs text-[var(--text-muted)] tabular-nums">{formatINRPrecise(f.cost_per_liter)}</span> },
+    { key: "eff", header: "Efficiency", sortValue: (f) => f.km_per_liter ?? -1, render: (f) => f.km_per_liter ? <Badge variant="success">{f.km_per_liter} km/L</Badge> : <span className="text-xs text-[var(--text-muted)]">—</span> },
   ];
 
   return (
@@ -131,6 +144,12 @@ export function MaintenanceFuelPage() {
           </div>
         }
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard label="Overdue Plans" value={metrics.overdueSchedules} subtext={`of ${schedules.length} schedules`} icon={<AlertTriangle className="h-5 w-5" />} tone={metrics.overdueSchedules > 0 ? "danger" : "success"} />
+        <StatCard label="Due Reminders" value={metrics.openReminders} subtext={`of ${reminders.length} reminders`} icon={<BellRing className="h-5 w-5" />} tone={metrics.openReminders > 0 ? "warning" : "success"} />
+        <StatCard label="Avg Efficiency" value={metrics.avgKmpl ? `${metrics.avgKmpl.toFixed(1)} km/L` : "—"} subtext={`across ${fuelLogs.length} fill-ups`} icon={<Fuel className="h-5 w-5" />} tone="copper" />
+      </div>
 
       <div className="flex flex-wrap gap-2 border-b border-[var(--border-color)] pb-3">
         {(["schedules", "reminders", "fuel"] as const).map((t) => (

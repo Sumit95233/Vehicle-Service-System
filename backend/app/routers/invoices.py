@@ -73,6 +73,7 @@ def export_invoices_csv(billing_db: Session = Depends(get_billing_db), identity_
 @router.get("", response_model=list[InvoiceRead])
 def list_invoices(
     invoice_status: InvoiceStatus | None = Query(default=None, alias="status"),
+    search: str | None = Query(default=None),
     billing_db: Session = Depends(get_billing_db), identity_db: Session = Depends(get_identity_db),
     workshop_db: Session = Depends(get_workshop_db), fleet_db: Session = Depends(get_fleet_db),
     current_user: User = Depends(get_current_user),
@@ -86,7 +87,18 @@ def list_invoices(
     if invoice_status:
         stmt = stmt.where(Invoice.status == invoice_status)
     rows = billing_db.scalars(stmt.order_by(Invoice.created_at.desc())).unique().all()
-    return _serialize_invoices(rows, identity_db, workshop_db, fleet_db)
+    serialized = _serialize_invoices(rows, identity_db, workshop_db, fleet_db)
+    if search and search.strip():
+        needle = search.strip().lower()
+        serialized = [
+            inv for inv in serialized
+            if needle in inv.invoice_number.lower()
+            or needle in (inv.order_number or "").lower()
+            or needle in (inv.customer_name or "").lower()
+            or needle in (inv.registration_number or "").lower()
+            or needle in (inv.vehicle_label or "").lower()
+        ]
+    return serialized
 
 
 @router.get("/{invoice_id}", response_model=InvoiceRead)

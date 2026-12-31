@@ -1,8 +1,15 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import List
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _default_sqlite_url(filename: str) -> str:
+    if os.getenv("VERCEL") or os.getenv("VERCEL_REGION"):
+        return f"sqlite:////tmp/autopulse_data/{filename}"
+    return f"sqlite:///./data/{filename}"
 
 
 class Settings(BaseSettings):
@@ -16,7 +23,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "AutoPulse Vehicle Service System"
-    app_version: str = "2.0.0"
+    app_version: str = "3.3.0"
     environment: str = "development"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
@@ -26,11 +33,11 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 720
 
     # Dedicated domain-isolated databases for smooth concurrent operations
-    identity_database_url: str = "sqlite:///./data/identity.db"
-    fleet_database_url: str = "sqlite:///./data/fleet.db"
-    workshop_database_url: str = "sqlite:///./data/workshop.db"
-    billing_database_url: str = "sqlite:///./data/billing.db"
-    telemetry_database_url: str = "sqlite:///./data/telemetry.db"
+    identity_database_url: str = _default_sqlite_url("identity.db")
+    fleet_database_url: str = _default_sqlite_url("fleet.db")
+    workshop_database_url: str = _default_sqlite_url("workshop.db")
+    billing_database_url: str = _default_sqlite_url("billing.db")
+    telemetry_database_url: str = _default_sqlite_url("telemetry.db")
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
 

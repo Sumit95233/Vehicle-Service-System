@@ -44,3 +44,5 @@ Thumbs.db
 
 !frontend/public/env/
 !frontend/public/env/*.hdr
+.vercel
+.env*

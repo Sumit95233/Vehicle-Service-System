@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Printer, Gauge } from "lucide-react";
+import { ArrowLeft, Printer, Gauge, AlertTriangle, RefreshCw } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDate, formatINRPrecise, humanizeStatus } from "../lib/format";
 import { Button } from "../components/ui/FormControls";
@@ -11,13 +11,42 @@ import type { InvoicePrintPayload } from "../types";
 export function PrintableInvoicePage() {
   const { id } = useParams();
   const [payload, setPayload] = useState<InvoicePrintPayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!id) return;
-    api.get<InvoicePrintPayload>(`/invoices/${id}/print`).then(setPayload);
+    setLoading(true);
+    setError(null);
+    try {
+      setPayload(await api.get<InvoicePrintPayload>(`/invoices/${id}/print`));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invoice could not be loaded.");
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
-  if (!payload) return <LoadingSpinner label="Preparing printable tax invoice..." />;
+  useEffect(() => { void load(); }, [load]);
+
+  if (loading) return <LoadingSpinner label="Preparing printable tax invoice..." />;
+
+  if (error || !payload) {
+    return (
+      <div className="surface-card max-w-md mx-auto mt-12 p-8 text-center space-y-4">
+        <AlertTriangle className="h-8 w-8 mx-auto text-amber-400" />
+        <div className="space-y-1">
+          <h1 className="font-[var(--font-display)] text-lg font-semibold">Invoice unavailable</h1>
+          <p className="text-sm text-[var(--text-muted)]">{error || "We could not locate this tax invoice."}</p>
+        </div>
+        <div className="flex items-center justify-center gap-2">
+          <Link to="/invoices"><Button variant="secondary"><ArrowLeft className="h-4 w-4" /> Invoices</Button></Link>
+          <Button onClick={() => void load()}><RefreshCw className="h-4 w-4" /> Retry</Button>
+        </div>
+      </div>
+    );
+  }
+
   const { invoice, items } = payload;
 
   return (
@@ -63,39 +92,41 @@ export function PrintableInvoicePage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto scrollbar-thin"><table className="w-full min-w-[560px] text-sm border-collapse">
-          <thead>
-            <tr className="border-y border-[var(--border-color)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-              <th className="py-2.5 text-left">Type</th>
-              <th className="py-2.5 text-left">Description</th>
-              <th className="py-2.5 text-right">Qty</th>
-              <th className="py-2.5 text-right">Unit Price</th>
-              <th className="py-2.5 text-right">Line Total</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border-color)]">
-            {items.map((item) => (
-              <tr key={item.id}>
-                <td className="py-3 text-xs uppercase text-[var(--text-muted)]">{item.item_type}</td>
-                <td className="py-3 font-medium">{item.description}</td>
-                <td className="py-3 text-right tabular-nums">{item.quantity}</td>
-                <td className="py-3 text-right tabular-nums">{formatINRPrecise(item.unit_price)}</td>
-                <td className="py-3 text-right font-medium tabular-nums">{formatINRPrecise(item.line_total)}</td>
+        <div className="overflow-x-auto scrollbar-thin">
+          <table className="w-full min-w-[560px] text-sm border-collapse">
+            <thead>
+              <tr className="border-y border-[var(--border-color)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <th className="py-2.5 text-left">Type</th>
+                <th className="py-2.5 text-left">Description</th>
+                <th className="py-2.5 text-right">Qty</th>
+                <th className="py-2.5 text-right">Unit Price</th>
+                <th className="py-2.5 text-right">Line Total</th>
               </tr>
-            ))}
-          </tbody>
-        </table></div>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-color)]">
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <td className="py-3 text-xs uppercase text-[var(--text-muted)]">{item.item_type}</td>
+                  <td className="py-3 font-medium">{item.description}</td>
+                  <td className="py-3 text-right tabular-nums">{item.quantity}</td>
+                  <td className="py-3 text-right tabular-nums">{formatINRPrecise(item.unit_price)}</td>
+                  <td className="py-3 text-right font-medium tabular-nums">{formatINRPrecise(item.line_total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         <div className="flex justify-end">
           <div className="w-full max-w-xs space-y-2 text-sm border-t border-[var(--border-color)] pt-4">
             <div className="flex justify-between"><span className="text-[var(--text-muted)]">Labor Subtotal</span><span className="tabular-nums">{formatINRPrecise(invoice.subtotal_labor)}</span></div>
             <div className="flex justify-between"><span className="text-[var(--text-muted)]">Parts Subtotal</span><span className="tabular-nums">{formatINRPrecise(invoice.subtotal_parts)}</span></div>
-            {invoice.discount_amount > 0 && <div className="flex justify-between text-emerald-400"><span>Discount</span><span className="tabular-nums">-{formatINRPrecise(invoice.discount_amount)}</span></div>}
+            {invoice.discount_amount > 0 && <div className="flex justify-between text-emerald-700 dark:text-emerald-400 print:text-emerald-700"><span>Discount</span><span className="tabular-nums">-{formatINRPrecise(invoice.discount_amount)}</span></div>}
             <div className="flex justify-between"><span className="text-[var(--text-muted)]">Taxable Value</span><span className="tabular-nums">{formatINRPrecise(invoice.taxable_amount)}</span></div>
             <div className="flex justify-between"><span className="text-[var(--text-muted)]">CGST ({invoice.gst_rate / 2}%)</span><span className="tabular-nums">{formatINRPrecise(invoice.cgst_amount)}</span></div>
             <div className="flex justify-between"><span className="text-[var(--text-muted)]">SGST ({invoice.gst_rate / 2}%)</span><span className="tabular-nums">{formatINRPrecise(invoice.sgst_amount)}</span></div>
             <div className="flex justify-between border-t border-[var(--border-strong)] pt-2 text-base font-bold"><span>Grand Total</span><span className="tabular-nums">{formatINRPrecise(invoice.total_amount)}</span></div>
-            <div className="flex justify-between text-emerald-400"><span>Paid</span><span className="tabular-nums">{formatINRPrecise(invoice.amount_paid)}</span></div>
+            <div className="flex justify-between text-emerald-700 dark:text-emerald-400 print:text-emerald-700"><span>Paid</span><span className="tabular-nums">{formatINRPrecise(invoice.amount_paid)}</span></div>
             <div className="flex justify-between font-semibold"><span>Balance Due</span><span className="tabular-nums">{formatINRPrecise(invoice.balance_due)}</span></div>
           </div>
         </div>

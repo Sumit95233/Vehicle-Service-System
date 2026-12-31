@@ -84,4 +84,5 @@ class WorkOrderRead(BaseModel):
     mechanic_name: str | None = None
     bay_code: str | None = None
     has_invoice: bool = False
+    invoice_id: int | None = None
     items: list[WorkOrderItemRead] = []

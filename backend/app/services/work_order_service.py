@@ -49,8 +49,13 @@ def recalculate_order_total(order: WorkOrder) -> float:
     return total
 
 
-def sync_bay_and_vehicle_status(workshop_db: Session, fleet_db: Session, order: WorkOrder) -> None:
-    """Sync service bay status in workshop.db and vehicle status in fleet.db."""
+def sync_bay_and_vehicle_status(
+    workshop_db: Session,
+    fleet_db: Session,
+    order: WorkOrder,
+    previous_bay_id: int | None = None,
+) -> None:
+    """Sync service bay(s) in workshop.db and vehicle status in fleet.db."""
     vehicle = fleet_db.get(Vehicle, order.vehicle_id)
     if vehicle:
         other_active = workshop_db.scalar(
@@ -66,8 +71,9 @@ def sync_bay_and_vehicle_status(workshop_db: Session, fleet_db: Session, order: 
             vehicle.status = VehicleStatus.ACTIVE
         fleet_db.add(vehicle)
 
-    if order.bay_id:
-        bay = workshop_db.get(ServiceBay, order.bay_id)
+    bay_ids_to_sync = {bid for bid in (previous_bay_id, order.bay_id) if bid is not None}
+    for bid in bay_ids_to_sync:
+        bay = workshop_db.get(ServiceBay, bid)
         if bay and bay.status != BayStatus.MAINTENANCE:
             other_bay_active = workshop_db.scalar(
                 select(func.count(WorkOrder.id)).where(
@@ -76,7 +82,8 @@ def sync_bay_and_vehicle_status(workshop_db: Session, fleet_db: Session, order: 
                     WorkOrder.status.in_([WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.QUALITY_CHECK]),
                 )
             ) or 0
-            bay.status = BayStatus.OCCUPIED if (
-                order.status in {WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.QUALITY_CHECK} or other_bay_active > 0
-            ) else BayStatus.AVAILABLE
+            this_order_occupies = (
+                order.bay_id == bay.id and order.status in {WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.QUALITY_CHECK}
+            )
+            bay.status = BayStatus.OCCUPIED if (this_order_occupies or other_bay_active > 0) else BayStatus.AVAILABLE
             workshop_db.add(bay)

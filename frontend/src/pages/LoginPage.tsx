@@ -119,7 +119,7 @@ export function LoginPage() {
 
         <div className="pointer-events-auto hidden sm:inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#0d0d11]/70 backdrop-blur-xl px-3.5 py-1.5 text-[11px] font-mono text-[#a3a8b3]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#d92646] shadow-[0_0_8px_#d92646]" />
-          <span>V3.2 · MULTI-DB</span>
+          <span>V3.3 · MULTI-DB</span>
         </div>
       </header>
 
@@ -166,6 +166,8 @@ export function LoginPage() {
                   key={f.id}
                   type="button"
                   title={f.label}
+                  aria-label={`Finish: ${f.label}`}
+                  aria-pressed={finishId === f.id}
                   onClick={() => {
                     setFinishId(f.id);
                     heroRef.current?.setFinishById(f.id);
@@ -216,6 +218,7 @@ export function LoginPage() {
             <button
               type="button"
               title="Toggle rotation"
+              aria-pressed={orbitOn}
               onClick={() => setOrbitOn(heroRef.current?.toggleOrbit() ?? !orbitOn)}
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
@@ -228,6 +231,7 @@ export function LoginPage() {
             <button
               type="button"
               title="Toggle high-RPM thermal heat test"
+              aria-pressed={surgeOn}
               onClick={() => setSurgeOn(heroRef.current?.toggleSurge() ?? !surgeOn)}
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",

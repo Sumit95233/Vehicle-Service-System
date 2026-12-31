@@ -40,7 +40,8 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
   function JetBlackHero3D({ className, compact = false, heroLayout = false, defaultFinishId }, ref) {
     const containerRef = useRef<HTMLDivElement>(null);
     const [specId, setSpecId] = useState<BrakeSpecId>(() => mapLegacyFinish(defaultFinishId));
-    const [spinning, setSpinning] = useState(true);
+    const prefersReducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const [spinning, setSpinning] = useState(!prefersReducedMotion);
     const [surge, setSurge] = useState(false);
     const [webglError, setWebglError] = useState<string | null>(null);
 
@@ -74,6 +75,7 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
     useEffect(() => {
       const container = containerRef.current;
       if (!container) return;
+      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
       let renderer: THREE.WebGLRenderer;
       try {
@@ -92,6 +94,14 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       renderer.toneMappingExposure = 1.12;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       container.appendChild(renderer.domElement);
+
+      const onContextLost = (e: Event) => {
+        e.preventDefault();
+        setWebglError("3D view paused after graphics context reset.");
+      };
+      const onContextRestored = () => setWebglError(null);
+      renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);
+      renderer.domElement.addEventListener("webglcontextrestored", onContextRestored, false);
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x050507);
@@ -213,6 +223,7 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       // Subtle pointer-follow tilt inertia
       const pointer = { tx: 0, ty: 0, x: 0, y: 0 };
       const onPointerMove = (e: PointerEvent) => {
+        if (reducedMotion) return;
         pointer.tx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 0.28;
         pointer.ty = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.16;
       };
@@ -238,8 +249,45 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       let last = performance.now();
       let elapsed = 0;
       let energySmooth = 0;
+      let isVisible = true;
+      let isTabActive = !document.hidden;
+      let disposed = false;
+
+      const stopLoop = () => {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      };
+
+      const startLoop = () => {
+        if (!rafId && !disposed && isVisible && isTabActive) {
+          last = performance.now();
+          rafId = requestAnimationFrame(animate);
+        }
+      };
+
+      const onVisibilityChange = () => {
+        isTabActive = !document.hidden;
+        if (isTabActive) startLoop();
+        else stopLoop();
+      };
+      document.addEventListener("visibilitychange", onVisibilityChange);
+
+      const intersectionObserver = typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(([entry]) => {
+            isVisible = entry?.isIntersecting ?? true;
+            if (isVisible) startLoop();
+            else stopLoop();
+          }, { threshold: 0.02 })
+        : null;
+      intersectionObserver?.observe(container);
 
       const animate = () => {
+        if (disposed || !isVisible || !isTabActive) {
+          rafId = 0;
+          return;
+        }
         rafId = requestAnimationFrame(animate);
         const now = performance.now();
         const dt = Math.min((now - last) / 1000, 0.05);
@@ -264,7 +312,7 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
           brake.root.rotation.y = -0.26 + pointer.x;
           brake.root.rotation.x = -0.06 + pointer.y;
         }
-        stageGroup.position.y = 0.08 + Math.sin(elapsed * 0.9) * 0.045;
+        stageGroup.position.y = reducedMotion ? 0.08 : 0.08 + Math.sin(elapsed * 0.9) * 0.045;
 
         floorUniforms.uTime.value = elapsed;
         floorUniforms.uEnergy.value = energySmooth;
@@ -275,9 +323,14 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
       animate();
 
       return () => {
-        cancelAnimationFrame(rafId);
+        disposed = true;
+        stopLoop();
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        intersectionObserver?.disconnect();
         resizeObserver.disconnect();
         window.removeEventListener("pointermove", onPointerMove);
+        renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
+        renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);
         controls.removeEventListener("start", onStart);
         controls.removeEventListener("end", onEnd);
         controls.dispose();
@@ -290,7 +343,15 @@ export const JetBlackHero3D = forwardRef<JetBlackHeroHandle, JetBlackHero3DProps
     }, [compact, heroLayout]);
 
     if (webglError) {
-      return <div className={cn("bg-[#050507] flex items-center justify-center text-xs text-zinc-500", className)}>{webglError}</div>;
+      return (
+        <div className={cn("bg-[radial-gradient(circle_at_50%_48%,#220c12_0%,#0c0c10_42%,#050507_80%)] flex flex-col items-center justify-center gap-3 px-6 text-center", className)}>
+          <div className="h-24 w-24 rounded-full border-4 border-white/10 ring-2 ring-[#d92646]/35 bg-[radial-gradient(circle,#1e1f26_0%,#0a0a0d_68%)] flex items-center justify-center shadow-[0_0_50px_rgba(217,38,70,0.2)]">
+            <div className="h-9 w-9 rounded-full border border-[#d92646]/50 bg-[#050507]" />
+          </div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#a3a8b3]">AutoPulse Carbon-Ceramic Stage</p>
+          <p className="text-xs text-[#727884]">{webglError}</p>
+        </div>
+      );
     }
 
     return (

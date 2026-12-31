@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.3.0] - 2026-12-31
+### Added
+- Customer-scoped `GET /api/v1/analytics/dashboard` privacy guard so customer accounts only view their own vehicles, orders, invoices, reminders, and fuel spend.
+- Cross-database Work Order search (order #, complaint, customer name, vehicle plate/make/model), priority filter, and `invoice_id` field linking directly to `/invoices/:id`.
+- HTML5 drag-and-drop on the Work Order Kanban board with valid state-machine drop targets, loading skeletons, dedicated **Save Details** (mechanic/bay/priority/promised date/diagnosis), and **Cancel Job** confirmation dialog.
+- `GET /api/v1/parts/export/csv` inventory CSV export, category filter, Edit Part modal, and 4-KPI summary strips on both **Parts Inventory** and **Invoices & GST Billing** (plus invoice `?search=`).
+- Compact interactive 3D brake controls (spec swatches, Reset, Spin, RPM Heat) on the Dashboard hero, clickable KPI cards, and `Edit Service` modal + bay summary pills on **Services & Bays**.
+- `webglcontextlost`/`restored` handling, branded WebGL fallback, tab/viewport render pause (`visibilitychange` + `IntersectionObserver`), and `prefers-reduced-motion` support in `JetBlackHero3D`.
+
+### Fixed
+- Fixed stuck service bay status when reassigning or clearing a work order's bay (`previous_bay_id` sync in `work_order_service.py`).
+- Locked line-item add/remove mutations on invoiced work orders so invoice totals cannot drift from job card items.
+- Fixed legacy cyan-emerald Kanban/List toggle button colors to match the v3 Cherry Red design system.
+- Fixed squished `Bay Load` donut chart grid and truncated 6-column KPI labels on Dashboard, plus sidebar subtitle truncation.
+- Added proper error/retry states to `PrintableInvoicePage`, error toasts to `ServicesBaysPage` and `MaintenanceFuelPage`, wired the **Dismiss** action on reminders, and guarded `AnalyticsAuditPage` for non-staff roles.
+- Reflected real degraded/offline API status in `AppShell` cluster health badges instead of keeping stale green indicators.
+
 ## [3.2.0] - 2026-12-30
 ### Added
 - Procedural CAD-grade **3D Carbon-Ceramic Brake Rotor & 6-Piston Monobloc Caliper** (`buildBrakeAssembly.ts` + `brakeTextures.ts`): two-piece vented disc with explicit front/rear cooling gap geometry, 36 internal directional cooling vanes, 60 chamfered cross-drilled bores aligned midway between 10 curved J-slots on both faces, lathe-turned anisotropic brushed + roughness canvas maps, CNC-fluted center hat, 10 floating titanium H-bobbins, 5 pin-drive dowels, etched center-lock nut, and a machined rear wheel-bearing hub flange with braided brake hose + junction block.

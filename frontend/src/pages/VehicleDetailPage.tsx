@@ -99,7 +99,7 @@ export function VehicleDetailPage() {
         <Suspense fallback={<div className="absolute inset-0 bg-[#050507]" />}>
           <JetBlackHero3D
             compact
-            defaultFinishId={vehicle.fuel_type === "electric" ? "titanium" : vehicle.fuel_type === "diesel" ? "obsidian" : "velvet"}
+            defaultFinishId={vehicle.fuel_type === "electric" ? "smoke_track" : vehicle.fuel_type === "diesel" ? "obsidian_spec" : "cherry_ceramic"}
             className="absolute inset-0 w-full h-full"
           />
         </Suspense>

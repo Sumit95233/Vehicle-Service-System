@@ -49,7 +49,7 @@ def create_bay(payload: ServiceBayCreate, workshop_db: Session = Depends(get_wor
 
 
 @router.patch("/{bay_id}", response_model=ServiceBayRead)
-def update_bay(bay_id: int, payload: ServiceBayUpdate, workshop_db: Session = Depends(get_workshop_db), telemetry_db: Session = Depends(get_telemetry_db), actor: User = Depends(require_roles(UserRole.ADMIN, UserRole.ADVISOR))) -> ServiceBayRead:
+def update_bay(bay_id: int, payload: ServiceBayUpdate, workshop_db: Session = Depends(get_workshop_db), fleet_db: Session = Depends(get_fleet_db), telemetry_db: Session = Depends(get_telemetry_db), actor: User = Depends(require_roles(UserRole.ADMIN, UserRole.ADVISOR))) -> ServiceBayRead:
     bay = workshop_db.get(ServiceBay, bay_id)
     if not bay:
         raise NotFoundError("Service bay not found.")
@@ -58,4 +58,15 @@ def update_bay(bay_id: int, payload: ServiceBayUpdate, workshop_db: Session = De
     workshop_db.commit()
     workshop_db.refresh(bay)
     log_action(telemetry_db, action="bay.update", entity_type="service_bay", entity_id=bay.id, summary=f"Updated bay {bay.code} status to {bay.status.value}", actor=actor)
-    return ServiceBayRead.model_validate(bay)
+    item = ServiceBayRead.model_validate(bay)
+    active_order = workshop_db.scalar(
+        select(WorkOrder).where(
+            WorkOrder.bay_id == bay.id,
+            WorkOrder.status.in_([WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.QUALITY_CHECK]),
+        )
+    )
+    if active_order:
+        item.active_order_number = active_order.order_number
+        veh = fleet_db.get(Vehicle, active_order.vehicle_id)
+        item.active_vehicle_plate = veh.registration_number if veh else None
+    return item

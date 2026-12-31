@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_billing_db, get_fleet_db, get_identity_db, get_telemetry_db, get_workshop_db
 from app.core.deps import get_current_user, require_roles
 from app.models.audit_log import AuditLog
+from app.models.customer import Customer
 from app.models.user import User, UserRole
 from app.schemas.analytics import AuditLogRead, DashboardSummary
 from app.services.analytics_service import build_dashboard_summary
@@ -16,9 +17,15 @@ router = APIRouter(tags=["Analytics & Audit"])
 def get_dashboard(
     identity_db: Session = Depends(get_identity_db), fleet_db: Session = Depends(get_fleet_db),
     workshop_db: Session = Depends(get_workshop_db), billing_db: Session = Depends(get_billing_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> DashboardSummary:
-    return build_dashboard_summary(identity_db, fleet_db, workshop_db, billing_db)
+    customer_id: int | None = None
+    if current_user.role == UserRole.CUSTOMER:
+        cust = identity_db.scalar(select(Customer).where(Customer.user_id == current_user.id))
+        if not cust:
+            return build_dashboard_summary(identity_db, fleet_db, workshop_db, billing_db, customer_id=-1)
+        customer_id = cust.id
+    return build_dashboard_summary(identity_db, fleet_db, workshop_db, billing_db, customer_id=customer_id)
 
 
 @router.get("/audit-logs", response_model=list[AuditLogRead])

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { AlertTriangle, Database, Fuel, RefreshCw, ShieldCheck, TrendingUp } from "lucide-react";
 import { api } from "../lib/api";
@@ -21,7 +22,7 @@ const TOOLTIP_STYLE = {
 };
 
 export function AnalyticsAuditPage() {
-  const { canManage } = useAuth();
+  const { canManage, isStaff } = useAuth();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [cluster, setCluster] = useState<DatabaseClusterStatus | null>(null);
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -30,6 +31,10 @@ export function AnalyticsAuditPage() {
   const [refreshing, setRefreshing] = useState(false);
 
   const loadAll = useCallback(async () => {
+    if (!isStaff) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -46,7 +51,7 @@ export function AnalyticsAuditPage() {
     } finally {
       setLoading(false);
     }
-  }, [canManage]);
+  }, [canManage, isStaff]);
 
   const loadCluster = useCallback(async () => {
     setRefreshing(true);
@@ -60,6 +65,19 @@ export function AnalyticsAuditPage() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  if (!isStaff) {
+    return (
+      <div className="surface-card p-8 text-center space-y-4 max-w-md mx-auto mt-12">
+        <ShieldCheck className="h-8 w-8 mx-auto text-[var(--accent)]" />
+        <div className="space-y-1">
+          <h1 className="font-[var(--font-display)] text-lg font-semibold">Staff access required</h1>
+          <p className="text-sm text-[var(--text-muted)]">Database cluster telemetry and audit logs are restricted to workshop staff.</p>
+        </div>
+        <Link to="/"><Button>Return to Dashboard</Button></Link>
+      </div>
+    );
+  }
 
   if (loading) return <LoadingSpinner label="Inspecting analytics & database cluster..." />;
 
